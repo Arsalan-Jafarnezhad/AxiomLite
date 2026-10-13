@@ -2,10 +2,10 @@ FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
     HF_HOME=/home/laya/.cache/huggingface \
     TRANSFORMERS_CACHE=/home/laya/.cache/huggingface \
-    USE_TF=0
+    USE_TF=0 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
 
 WORKDIR /app
 
@@ -15,13 +15,14 @@ RUN apt-get update \
         curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Install CUDA-enabled PyTorch.
-RUN pip install \
-    --index-url https://download.pytorch.org/whl/cu128 \
-    torch
+# Cache pip downloads between Docker builds.
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install torch \
+        --index-url https://package-mirror.liara.ir/repository/pypi/simple
 
-# Install Laya HTTP server.
-RUN pip install "laya[serve]"
+# Cache pip downloads between Docker builds.
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install "laya[serve]"
 
 RUN mkdir -p /home/laya/.cache/huggingface
 
