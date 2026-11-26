@@ -8,11 +8,11 @@ from accounts.querysets import UserQuerySet
 
 
 class UserManager(BaseUserManager.from_queryset(UserQuerySet)):
-    """Manager for active, non-deleted users."""
+    """Manager for non-deleted users, including inactive accounts."""
 
     def get_queryset(self) -> UserQuerySet:
-        """Return only non-deleted users."""
-        return super().get_queryset().active()
+        """Return all non-deleted users, including inactive accounts."""
+        return super().get_queryset().alive()
 
     def create_user(
         self,
@@ -61,6 +61,13 @@ class UserManager(BaseUserManager.from_queryset(UserQuerySet)):
 
         if extra_fields["is_superuser"] is not True:
             raise ValueError("Superuser must have is_superuser=True")
+
+        if "role" not in extra_fields:
+            from accounts.models import Role
+            try:
+                extra_fields["role"] = Role.objects.get(slug="owner", is_active=True)
+            except Role.DoesNotExist:
+                extra_fields["role"] = None
 
         return self.create_user(
             email=email,

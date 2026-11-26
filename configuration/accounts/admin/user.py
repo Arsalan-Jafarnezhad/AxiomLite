@@ -10,6 +10,7 @@ class ProfileInline(admin.StackedInline):
     extra = 0
     can_delete = False
 
+
 @admin.register(User)
 class CustomUserAdmin(UserAdmin, ModelAdmin):
     ordering = ["-date_joined"]
@@ -18,6 +19,7 @@ class CustomUserAdmin(UserAdmin, ModelAdmin):
         "email",
         "username",
         "full_name",
+        "role",
         "is_verified",
         "is_staff",
         "is_active",
@@ -26,6 +28,7 @@ class CustomUserAdmin(UserAdmin, ModelAdmin):
 
     list_filter = (
         "is_verified",
+        "role",
         "is_staff",
         "is_active",
         "gender",
@@ -87,6 +90,7 @@ class CustomUserAdmin(UserAdmin, ModelAdmin):
             "Permissions",
             {
                 "fields": (
+                    "role",
                     "is_staff",
                     "is_active",
                     "is_superuser",
@@ -126,13 +130,20 @@ class CustomUserAdmin(UserAdmin, ModelAdmin):
                 "fields": (
                     "email",
                     "username",
+                    "role",
                     "password1",
                     "password2",
                 ),
             },
         ),
     )
-    
+
+    autocomplete_fields = ("role",)
+
     inlines = [
         ProfileInline,
     ]
+
+# Preserve the familiar import while exporting the registered custom class.
+UserAdmin = CustomUserAdmin
+

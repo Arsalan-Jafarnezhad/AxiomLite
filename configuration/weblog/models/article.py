@@ -97,6 +97,12 @@ class Article(SoftDeleteModel):
         db_index=True,
     )
 
+    word_count = models.PositiveIntegerField(
+        default=0,
+        editable=False,
+        db_index=True,
+    )
+
     published_at = models.DateTimeField(
         blank=True,
         null=True,
@@ -139,6 +145,9 @@ class Article(SoftDeleteModel):
             models.Index(fields=["slug"]),
             models.Index(fields=["is_featured"]),
             models.Index(fields=["is_pinned"]),
+            models.Index(fields=["status", "visibility", "published_at"]),
+            models.Index(fields=["author", "status"]),
+            models.Index(fields=["category", "status"]),
         ]
 
     def __str__(self):
@@ -183,6 +192,9 @@ class Article(SoftDeleteModel):
             self.published_at = timezone.now()
 
         self.reading_minutes = reading_time(self.content)
+
+        # Calculate word count
+        self.word_count = len(self.content.split()) if self.content else 0
 
         analyzer = ArticleAnalyzer()
 

@@ -20,12 +20,18 @@ class AccountSerializer(serializers.ModelSerializer):
     is_phone_number_verified = serializers.BooleanField(
         read_only=True,
     )
+    role = serializers.CharField(source="role.name", read_only=True)
+    role_slug = serializers.CharField(source="role.slug", read_only=True)
+    is_official = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = User
 
         fields = [
             "public_id",
+            "role",
+            "role_slug",
+            "is_official",
             "username",
             "email",
             "phone_number",
@@ -47,6 +53,9 @@ class AccountSerializer(serializers.ModelSerializer):
 
         read_only_fields = [
             "public_id",
+            "role",
+            "role_slug",
+            "is_official",
             "email",
             "full_name",
             "short_name",

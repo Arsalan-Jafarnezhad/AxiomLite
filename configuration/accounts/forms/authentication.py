@@ -7,7 +7,7 @@ from django import forms
 from django.contrib.auth import get_user_model, password_validation
 from django.core.exceptions import ValidationError
 
-User = get_user_model()
+from accounts.models import User
 
 INPUT_CLASS = (
     "input input-bordered w-full rounded-xl pl-10 "
@@ -146,7 +146,7 @@ class AccountSignUpForm(forms.ModelForm):
 
         return cleaned_data
 
-    def save(self, commit: bool = True) -> User:
+    def save(self, commit: bool = True):
         """Create the user with a properly hashed password."""
         user = super().save(commit=False)
         user.set_password(self.cleaned_data["password1"])

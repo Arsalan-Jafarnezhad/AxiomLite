@@ -19,7 +19,7 @@ document.addEventListener("DOMContentLoaded", () => {
         toggle.setAttribute("aria-label", "Show password");
         toggle.className =
             "absolute right-4 top-1/2 -translate-y-1/2 text-base-content/50 hover:text-primary transition";
-        toggle.innerHTML = '<i class="fa-solid fa-eye"></i>';
+        toggle.innerHTML = '<span class="material-symbols-rounded" aria-hidden="true">visibility</span>';
 
         wrapper.appendChild(toggle);
 
@@ -31,8 +31,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 hidden ? "Hide password" : "Show password",
             );
             toggle.innerHTML = hidden
-                ? '<i class="fa-solid fa-eye-slash"></i>'
-                : '<i class="fa-solid fa-eye"></i>';
+                ? '<span class="material-symbols-rounded" aria-hidden="true">visibility_off</span>'
+                : '<span class="material-symbols-rounded" aria-hidden="true">visibility</span>';
         });
     }
 
@@ -41,9 +41,9 @@ document.addEventListener("DOMContentLoaded", () => {
             passwordInput.closest(".space-y-2") || passwordInput.parentElement;
 
         const warning = document.createElement("div");
-        warning.className = "hidden mt-2 text-warning text-sm font-medium";
+        warning.className = "hidden mt-2 text-warning text-sm font-medium flex items-center gap-1";
         warning.innerHTML =
-            '<i class="fa-solid fa-triangle-exclamation mr-1"></i> Caps Lock is ON';
+            '<span class="material-symbols-rounded text-sm" aria-hidden="true">warning</span> Caps Lock is ON';
 
         container.appendChild(warning);
 
@@ -80,7 +80,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (submitButton) {
             submitButton.disabled = false;
             submitButton.innerHTML = `
-                <i class="fa-solid fa-right-to-bracket"></i>
+                <span class="material-symbols-rounded" aria-hidden="true">login</span>
                 Sign In
             `;
         }
@@ -89,17 +89,17 @@ document.addEventListener("DOMContentLoaded", () => {
     const lines = [
         {
             el: document.querySelector('[data-line="1"]'),
-            icon: `<i class="text-green-500 fa fa-circle-check"></i>`,
+            icon: `<span class="material-symbols-rounded text-green-500 text-sm" aria-hidden="true">check_circle</span>`,
             text: `Credentials verified`,
         },
         {
             el: document.querySelector('[data-line="2"]'),
-            icon: `<i class="text-green-500 fa fa-circle-check"></i>`,
+            icon: `<span class="material-symbols-rounded text-green-500 text-sm" aria-hidden="true">check_circle</span>`,
             text: `Session created`,
         },
         {
             el: document.querySelector('[data-line="3"]'),
-            icon: `<i class="text-blue-500 fa fa-arrow-right"></i>`,
+            icon: `<span class="material-symbols-rounded text-blue-500 text-sm" aria-hidden="true">arrow_forward</span>`,
             text: `Redirecting to dashboard . . .`,
         },
     ].filter((line) => line.el);

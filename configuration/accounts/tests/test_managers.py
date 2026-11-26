@@ -2,7 +2,7 @@
 
 import pytest
 
-from accounts.models import User
+from accounts.models import Role, User
 
 
 @pytest.mark.django_db
@@ -45,7 +45,7 @@ class TestUserManager:
             "password123",
         )
 
-        assert user.username == "jane-doe"
+        assert user.username == "janedoe"
 
     def test_create_superuser_sets_required_flags(self):
         user = User.objects.create_superuser(
@@ -99,3 +99,22 @@ class TestUserManager:
 
         assert not User.objects.filter(pk=user.pk).exists()
         assert User.all_objects.filter(pk=user.pk).exists()
+
+    def test_create_user_uses_default_role(self):
+        user = User.objects.create_user("default-role@example.com")
+        assert user.role.slug == "member"
+
+    def test_create_user_accepts_explicit_role(self):
+        role = Role.objects.get(slug="admin")
+        user = User.objects.create_user("explicit-role@example.com", role=role)
+        assert user.role == role
+
+    def test_inactive_user_is_not_hidden_by_default_manager(self):
+        user = User.objects.create_user("inactive-manager@example.com", is_active=False)
+        assert User.objects.inactive().filter(pk=user.pk).exists()
+
+    def test_create_superuser_defaults_to_owner_role(self):
+        user = User.objects.create_superuser("root-role@example.com", "StrongPassword123!")
+        assert user.role.slug == "owner"
+        assert user.is_owner is True
+

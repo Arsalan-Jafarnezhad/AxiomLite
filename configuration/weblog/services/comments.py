@@ -3,7 +3,8 @@ from django.utils import timezone
 
 from weblog.models import Comment
 from weblog.services.comment_moderation import CommentModerationService
-
+import logging
+logger = logging.getLogger(__name__)
 #: Maps a CommentModerationService decision to the resulting comment status.
 #: "review" is only ever returned for new comments (see decide_edit(), which
 #: never returns it), so an edit can only land on APPROVED or REJECTED.
@@ -16,6 +17,8 @@ _MODERATION_STATUS = {
 
 def _apply_moderation(comment, decision, moderation):
     """Stamp a comment with the outcome of an AI moderation pass."""
+    logger.info("Moderation result: %r", moderation)
+    logger.info("Moderation decision: %s", decision)
     comment.status = _MODERATION_STATUS[decision]
     comment.moderated_at = timezone.now()
     comment.moderation_analysis = moderation["raw"]
@@ -40,6 +43,7 @@ def create_comment(
     article's author to verify manually (when Laya isn't confident
     either way — e.g. around 50/50 — or the Laya server is unreachable).
     """
+    
     decision, moderation = CommentModerationService().decide(body)
 
     comment = Comment.objects.create(

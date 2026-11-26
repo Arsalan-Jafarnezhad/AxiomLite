@@ -1,54 +1,79 @@
-
 document.addEventListener("DOMContentLoaded", () => {
-    const form = document.querySelector("#account-edit-form");
-    if (!form) return;
+    const avatarInput = document.getElementById("id_avatar");
+    const avatarPreview = document.getElementById("avatar-preview");
+    const bioTextarea = document.querySelector("#id_biography");
+    const bioCounter = document.getElementById("bio-counter");
+    const saveButton = document.getElementById("save-btn");
+    const form = document.querySelector("form");
 
-    const avatarInput = document.querySelector("#id_avatar");
-    const avatarPreview = document.querySelector("#avatar-preview");
-    const bio = document.querySelector("#id_biography");
-    const counter = document.querySelector("#bio-counter");
-    const warning = document.querySelector(".unsaved-warning");
-
-    let changed = false;
-
-    function updateCounter() {
-        if (!bio || !counter) return;
-        counter.textContent = `${bio.value.length}/500`;
+    if (avatarInput && avatarPreview) {
+        avatarInput.addEventListener("change", (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                if (!file.type.startsWith("image/")) {
+                    alert("Please select an image file.");
+                    avatarInput.value = "";
+                    return;
+                }
+                if (file.size > 5 * 1024 * 1024) {
+                    alert("Image size must be less than 5MB.");
+                    avatarInput.value = "";
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    avatarPreview.src = e.target.result;
+                    avatarPreview.style.transform = "scale(1.05)";
+                    setTimeout(() => {
+                        avatarPreview.style.transform = "scale(1)";
+                    }, 200);
+                };
+                reader.readAsDataURL(file);
+            }
+        });
     }
 
-    updateCounter();
-
-    bio?.addEventListener("input", updateCounter);
-
-    avatarInput?.addEventListener("change", (e) => {
-        const file = e.target.files[0];
-
-        if (!file) return;
-
-        const reader = new FileReader();
-
-        reader.onload = (x) => {
-            avatarPreview.src = x.target.result;
+    if (bioTextarea && bioCounter) {
+        const maxLength = bioTextarea.getAttribute("maxlength") || 2048;
+        const updateCounter = () => {
+            const length = bioTextarea.value.length;
+            bioCounter.textContent = length;
+            bioCounter.classList.remove("warning", "error");
+            if (length > maxLength * 0.9) {
+                bioCounter.classList.add("warning");
+            }
+            if (length > maxLength) {
+                bioCounter.classList.add("error");
+            }
         };
+        bioTextarea.addEventListener("input", updateCounter);
+        updateCounter();
+    }
 
-        reader.readAsDataURL(file);
-    });
-
-    form.querySelectorAll("input,textarea,select").forEach((el) => {
-        el.addEventListener("change", () => {
-            changed = true;
-            warning?.classList.add("show");
+    if (form && saveButton) {
+        form.addEventListener("submit", (e) => {
+            saveButton.disabled = true;
+            saveButton.innerHTML = `
+                <span class="loading loading-spinner loading-sm"></span>
+                Saving...
+            `;
+            setTimeout(() => {
+                saveButton.disabled = false;
+                saveButton.innerHTML = `
+                    <span class="material-symbols-rounded" aria-hidden="true">save</span>
+                    Save Changes
+                `;
+            }, 3000);
         });
-    });
+    }
 
-    form.addEventListener("submit", () => {
-        changed = false;
-    });
-
-    window.addEventListener("beforeunload", (e) => {
-        if (!changed) return;
-
-        e.preventDefault();
-        e.returnValue = "";
-    });
+    const resetButton = form?.querySelector('button[type="reset"]');
+    if (resetButton && avatarPreview) {
+        const originalSrc = avatarPreview.src;
+        resetButton.addEventListener("click", () => {
+            setTimeout(() => {
+                avatarPreview.src = originalSrc;
+            }, 0);
+        });
+    }
 });

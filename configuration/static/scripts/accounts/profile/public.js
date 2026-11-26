@@ -1,64 +1,87 @@
-
-
 document.addEventListener("DOMContentLoaded", () => {
-    const statusEl = document.querySelector("[data-copy-status]");
+    const copyButtons = document.querySelectorAll("[data-copy-btn]");
+    const shareButtons = document.querySelectorAll("[data-share-btn]");
+    const copyStatus = document.querySelector("[data-copy-status]");
 
-    const announce = (message) => {
-        if (!statusEl) return;
-        statusEl.textContent = message;
-    };
+    copyButtons.forEach((button) => {
+        button.addEventListener("click", async () => {
+            const text = button.dataset.copy;
+            if (!text) return;
 
-    const copyToClipboard = async (text) => {
-        try {
-            await navigator.clipboard.writeText(text);
-            return true;
-        } catch (error) {
-            return false;
-        }
-    };
-
-
-
-
-
-    const copyBtn = document.querySelector("[data-copy-btn]");
-
-    copyBtn?.addEventListener("click", async () => {
-        const value = copyBtn.dataset.copy;
-        if (!value) return;
-
-        const ok = await copyToClipboard(value);
-        announce(
-            ok
-                ? `Copied "${value}" to clipboard`
-                : "Couldn't copy to clipboard",
-        );
-    });
-
-
-
-
-
-    const shareBtn = document.querySelector("[data-share-btn]");
-
-    shareBtn?.addEventListener("click", async () => {
-        const shareData = {
-            title: document.title,
-            url: window.location.href,
-        };
-
-        if (navigator.share) {
             try {
-                await navigator.share(shareData);
-            } catch (error) {
-            
-            }
-            return;
-        }
+                await navigator.clipboard.writeText(text);
+                button.classList.add("copied");
+                button.innerHTML = `
+                    <span class="material-symbols-rounded" aria-hidden="true">check</span>
+                    Copied!
+                `;
 
-        const ok = await copyToClipboard(shareData.url);
-        announce(
-            ok ? "Profile link copied to clipboard" : "Couldn't copy the link",
-        );
+                if (copyStatus) {
+                    copyStatus.textContent = "Copied to clipboard";
+                }
+
+                setTimeout(() => {
+                    button.classList.remove("copied");
+                    button.innerHTML = `
+                        <span class="material-symbols-rounded" aria-hidden="true">alternate_email</span>
+                        ${text}
+                        <span class="material-symbols-rounded opacity-60" aria-hidden="true">content_copy</span>
+                    `;
+                }, 2000);
+            } catch (err) {
+                console.error("Failed to copy:", err);
+                if (copyStatus) {
+                    copyStatus.textContent = "Failed to copy";
+                }
+            }
+        });
     });
+
+    shareButtons.forEach((button) => {
+        button.addEventListener("click", async () => {
+            if (navigator.share) {
+                try {
+                    await navigator.share({
+                        title: document.title,
+                        url: window.location.href,
+                    });
+                } catch (err) {
+                    if (err.name !== "AbortError") {
+                        console.error("Share failed:", err);
+                    }
+                }
+            } else {
+                navigator.clipboard.writeText(window.location.href);
+                button.innerHTML = `
+                    <span class="material-symbols-rounded" aria-hidden="true">check</span>
+                    Link copied!
+                `;
+                setTimeout(() => {
+                    button.innerHTML = `
+                        <span class="material-symbols-rounded" aria-hidden="true">share</span>
+                        Share profile
+                    `;
+                }, 2000);
+            }
+        });
+    });
+
+    const profileDetails = document.querySelectorAll(".profile-detail");
+    if (profileDetails.length) {
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = "1";
+                    entry.target.style.transform = "translateY(0)";
+                }
+            });
+        }, { threshold: 0.2 });
+
+        profileDetails.forEach((detail, index) => {
+            detail.style.opacity = "0";
+            detail.style.transform = "translateY(20px)";
+            detail.style.transition = `opacity 0.4s ease ${index * 0.05}s, transform 0.4s ease ${index * 0.05}s`;
+            observer.observe(detail);
+        });
+    }
 });

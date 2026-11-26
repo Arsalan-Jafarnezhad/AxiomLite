@@ -2,10 +2,10 @@
 
 from typing import Self
 
-from django.db import models
+from accounts.querysets.soft_delete import SoftDeleteQuerySet
 
 
-class UserQuerySet(models.QuerySet):
+class UserQuerySet(SoftDeleteQuerySet):
     """Collection-level operations for the User model."""
 
     def active(self) -> Self:
@@ -57,22 +57,24 @@ class UserQuerySet(models.QuerySet):
         return self.filter(is_superuser=False)
 
     def official(self) -> Self:
-        """Return users belonging to an official account group."""
-        return self.filter(
-            groups__name__in=[
-                "Founder",
-                "Owner",
-                "Manager",
-            ]
-        ).distinct()
+        """Return users assigned to an active official role."""
+        return self.filter(role__is_active=True, role__is_official=True)
+
+    def by_role(self, role) -> Self:
+        """Filter users by a Role instance, primary key, or slug."""
+        if hasattr(role, "pk"):
+            return self.filter(role=role)
+        if isinstance(role, int):
+            return self.filter(role_id=role)
+        return self.filter(role__slug=str(role).strip().lower())
 
     def with_profile(self) -> Self:
         """Return users with their related profile loaded."""
-        return self.select_related("profile")
+        return self.select_related("profile", "role")
 
     def with_security_data(self) -> Self:
         """Return users with commonly accessed security relations."""
-        return self.select_related("profile")
+        return self.select_related("profile", "role")
 
     def by_username(self, username: str) -> Self:
         """Filter users by username case-insensitively."""
@@ -83,11 +85,11 @@ class UserQuerySet(models.QuerySet):
         return self.filter(email__iexact=email.strip())
 
     def email_exists(self, email: str) -> bool:
-        """Return whether an active user uses the given email."""
+        """Return whether a non-deleted user uses the given email."""
         return self.by_email(email).exists()
 
     def username_exists(self, username: str) -> bool:
-        """Return whether an active user uses the given username."""
+        """Return whether a non-deleted user uses the given username."""
         return self.by_username(username).exists()
 
     def get_by_username(self, username: str):
@@ -126,9 +128,3 @@ class UserQuerySet(models.QuerySet):
         """Return users ordered by registration date."""
         return self.order_by("-date_joined")
 
-    def by_username(self, username):
-        return self.filter(username__iexact=username)
-
-    def get_by_username(self, username):
-        """Case-insensitive lookup returning ``None`` instead of raising."""
-        return self.by_username(username).first()

@@ -433,6 +433,23 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
     "DEFAULT_FILTER_BACKENDS": ("django_filters.rest_framework.DjangoFilterBackend",),
     "DEFAULT_SCHEMA_CLASS": ("drf_spectacular.openapi.AutoSchema"),
+    # URL versioning: /api/v1/..., /api/v2/...
+    "DEFAULT_VERSIONING_CLASS": "rest_framework.versioning.URLPathVersioning",
+    "DEFAULT_VERSION": "v1",
+    "ALLOWED_VERSIONS": ("v1",),
+    "VERSION_PARAM": "version",
+    # Pagination
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "PAGE_SIZE": 20,
+    # Throttling (API security)
+    "DEFAULT_THROTTLE_CLASSES": (
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+    ),
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": env("DRF_ANON_THROTTLE_RATE", "100/hour"),
+        "user": env("DRF_USER_THROTTLE_RATE", "1000/hour"),
+    },
 }
 
 SPECTACULAR_SETTINGS = {
@@ -442,6 +459,36 @@ SPECTACULAR_SETTINGS = {
         "API_DESCRIPTION",
         "AxiomLite API",
     ),
+    "SERVE_INCLUDE_SCHEMA": False,
+    "SCHEMA_PATH_PREFIX": r"/api/v[0-9]+",
+    "SCHEMA_PATH_PREFIX_TRIM": True,
+    "COMPONENT_SPLIT_REQUEST": True,
+    "DEFAULT_VERSION": "v1",
+    "ALLOWED_VERSIONS": ("v1",),
+    "VERSION_PARAM": "version",
+    "SWAGGER_UI_SETTINGS": {
+        "docExpansion": "none",
+        "persistAuthorization": True,
+    },
+}
+
+
+# -----------------------------------------------------------------------------
+# Simple JWT
+# -----------------------------------------------------------------------------
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(
+        minutes=env_int("JWT_ACCESS_TOKEN_LIFETIME_MINUTES", 60),
+    ),
+    "REFRESH_TOKEN_LIFETIME": timedelta(
+        days=env_int("JWT_REFRESH_TOKEN_LIFETIME_DAYS", 7),
+    ),
+    "ROTATE_REFRESH_TOKENS": env_bool("JWT_ROTATE_REFRESH_TOKENS", False),
+    "BLACKLIST_AFTER_ROTATION": env_bool("JWT_BLACKLIST_AFTER_ROTATION", False),
+    "AUTH_HEADER_TYPES": ("Bearer",),
+    "USER_ID_FIELD": "public_id",
+    "USER_ID_CLAIM": "user_id",
 }
 
 
@@ -708,10 +755,9 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = env_bool(
 # Logging
 # -----------------------------------------------------------------------------
 
-LOG_LEVEL = env(
-    "LOG_LEVEL",
-    "INFO",
-)
+
+LOG_LEVEL = env("LOG_LEVEL", "INFO")
+
 
 LOGGING = {
     "version": 1,
@@ -877,18 +923,10 @@ LAYA_URL = env(
 )
 
 SENTRY_DSN = getenv("SENTRY_DSN")
-SENTRY_ENVIRONMENT = getenv(
-    "SENTRY_ENVIRONMENT",
-    "development",
-)
-SENTRY_TRACES_SAMPLE_RATE = float(
-    getenv(
-        "SENTRY_TRACES_SAMPLE_RATE",
-        "0.0",
-    ),
-)
-SENTRY_RELEASE = getenv("SENTRY_RELEASE")
-if SENTRY_DSN:
+SENTRY_SKIP = getenv("SENTRY_SKIP", "False").lower() in ("1", "true", "yes")
+SENTRY_RELEASE = None
+SENTRY_TRACES_SAMPLE_RATE = None
+if SENTRY_DSN and not SENTRY_SKIP:
     sentry_sdk.init(
         dsn=SENTRY_DSN,
         integrations=[
@@ -897,16 +935,19 @@ if SENTRY_DSN:
         # environment=SENTRY_ENVIRONMENT,
         release=SENTRY_RELEASE or None,
         traces_sample_rate=SENTRY_TRACES_SAMPLE_RATE,
-    # Set traces_sample_rate to 1.0 to capture 100%
-    # of transactions for tracing.
+        # Set traces_sample_rate to 1.0 to capture 100%
+        # of transactions for tracing.
         send_default_pii=True,
-    # Enable sending logs to Sentry
-    enable_logs=True,
-    
-    # Set profile_session_sample_rate to 1.0 to profile 100%
-    # of profile sessions.
-    profile_session_sample_rate=1.0,
-    # Set profile_lifecycle to "trace" to automatically
-    # run the profiler on when there is an active transaction
-    profile_lifecycle="trace",
+        # Enable sending logs to Sentry
+        # enable_logs=True,
+        # Set profile_session_sample_rate to 1.0 to profile 100%
+        # of profile sessions.
+        # profile_session_sample_rate=1.0,
+        # Set profile_lifecycle to "trace" to automatically
+        # run the profiler on when there is an active transaction
+        # profile_lifecycle="trace",
     )
+
+CUSTOM_MODEL_URL = getenv("CUSTOM_MODEL_URL")
+CUSTOM_MODEL_NAME = getenv("CUSTOM_MODEL_NAME")
+CUSTOM_MODEL_API_KEY = getenv("CUSTOM_MODEL_API_KEY")

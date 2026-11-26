@@ -17,12 +17,6 @@ from accounts.managers import AllUserManager, UserManager
 
 from .soft_delete import SoftDeleteModel
 
-OFFICIAL_GROUPS = [
-    "Founder",
-    "Owner",
-    "Manager",
-]
-
 
 class User(AbstractBaseUser, PermissionsMixin, SoftDeleteModel):
     """Email-first custom user model."""
@@ -45,6 +39,14 @@ class User(AbstractBaseUser, PermissionsMixin, SoftDeleteModel):
         _("Email address"),
         unique=True,
         db_index=True,
+    )
+    role = models.ForeignKey(
+        "accounts.Role",
+        on_delete=models.PROTECT,
+        null=True,
+        related_name="users",
+        verbose_name=_("Role"),
+        help_text=_("Controls application-level permissions and account status."),
     )
     phone_number = PhoneNumberField(
         _("Phone number"),
@@ -156,7 +158,19 @@ class User(AbstractBaseUser, PermissionsMixin, SoftDeleteModel):
         return self.email
 
     def save(self, *args, **kwargs) -> None:
-        """Generate a username when one was not explicitly provided."""
+        """Assign defaults and save the user.
+
+        The role lookup happens at persistence time rather than model
+        instantiation time. This keeps ``manage.py check`` and migration
+        commands usable before ``accounts_role`` has been created.
+        """
+        if self._state.adding and self.role_id is None:
+            from .role import Role
+            try:
+                self.role = Role.get_default(using=kwargs.get("using"))
+            except:
+                self.role = None
+
         if not self.username:
             self.username = self._generate_unique_username()
 
@@ -223,10 +237,32 @@ class User(AbstractBaseUser, PermissionsMixin, SoftDeleteModel):
 
     @property
     def is_official(self) -> bool:
-        """Return whether the user belongs to an official group."""
-        return self.groups.filter(
-            name__in=OFFICIAL_GROUPS,
-        ).exists()
+        """Return whether the user's assigned role is marked official."""
+        return bool(self.role_id and self.role.is_active and self.role.is_official)
+
+    @property
+    def is_owner(self) -> bool:
+        """Return whether the user has the owner role."""
+        return self.has_role("owner")
+
+    @property
+    def is_admin(self) -> bool:
+        """Return whether the user has the admin role."""
+        return self.has_role("admin")
+
+    @property
+    def rank(self):
+        """Return the progression rank currently unlocked by the user."""
+        from accounts.models import Rank
+
+        return Rank.for_user(self)
+
+    def has_role(self, role: str) -> bool:
+        """Check the assigned role by slug or role instance."""
+        if not self.role_id:
+            return False
+        slug = getattr(role, "slug", role)
+        return self.role.slug == str(slug).strip().lower()
 
     def verify_email(self) -> None:
         """Mark the user's email as verified."""

@@ -2,7 +2,7 @@
 
 import pytest
 
-from accounts.models import User
+from accounts.models import Role, User
 
 
 @pytest.fixture
@@ -114,3 +114,38 @@ class TestUserQuerySet:
         user.delete()
 
         assert not User.objects.filter(pk=user.pk).exists()
+
+    def test_official_filters_by_role(self):
+        official_role = Role.objects.get(slug="moderator")
+        official = User.objects.create_user(
+            "official-query@example.com",
+            role=official_role,
+        )
+        member = User.objects.create_user("member-query@example.com")
+
+        queryset = User.objects.official()
+        assert official in queryset
+        assert member not in queryset
+
+    def test_by_role_accepts_slug(self):
+        owner = User.objects.create_user(
+            "owner-query@example.com",
+            role=Role.objects.get(slug="owner"),
+        )
+        assert owner in User.objects.by_role("OWNER")
+
+    def test_inactive_users_remain_queryable(self, users):
+        assert users["inactive"] in User.objects.inactive()
+
+    def test_default_manager_hides_soft_deleted_users(self):
+        user = User.objects.create_user("soft-deleted@example.com")
+        user.delete()
+        assert not User.objects.filter(pk=user.pk).exists()
+        assert User.all_objects.filter(pk=user.pk).exists()
+
+    def test_queryset_delete_is_soft_delete(self):
+        user = User.objects.create_user("queryset-delete@example.com")
+        User.objects.filter(pk=user.pk).delete()
+        assert not User.objects.filter(pk=user.pk).exists()
+        assert User.all_objects.deleted().filter(pk=user.pk).exists()
+

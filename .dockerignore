@@ -1,8 +1,106 @@
-.venv/
-node_modules/
-__pycache__/
-*.pyc
-.git/
-.pytest_cache/
-media/
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__
+*.py[cod]
+*$py.class
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.coverage
+.tox
+.nox
+htmlcov
+dist
+build
+*.egg-info
+.installed.cfg
+*.egg
+.pdm.toml
+poetry.toml
+__pypackages__
+
+# Virtual environments
+.venv
+venv
+ENV
+env
+env.bak
+venv.bak
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
+.env.*.local
+*.env
+
+# Logs
+*.log
+logs/
+
+# Django
 staticfiles/
+media/
+db.sqlite3
+db.sqlite3-journal
+celerybeat-schedule
+celerybeat.pid
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Docker
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+
+# Documentation
+docs/_build/
+*.md
+!README.md
+
+# Testing
+.hypothesis/
+coverage.xml
+nosetests.xml
+
+# Jupyter
+.ipynb_checkpoints/
+profile_default/
+ipython_config.py
+
+# Misc
+*.mo
+*.pot
+*.sage.py
+.site/
+site/
+target/
+*.zip
+*.rar
+*.7z
+*.gz
+*.tar
+
+# Kilo/Roocode
+.roo/
+.kilo/
+
+# ZED
+.zed/

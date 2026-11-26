@@ -65,3 +65,17 @@ class TestAccountLoginForm:
         form = AccountLoginForm()
 
         assert form is not None
+
+@pytest.mark.django_db
+class TestRoleFormSafety:
+    """Self-service forms must never allow privilege escalation."""
+
+    def test_account_edit_form_does_not_expose_role(self):
+        user = User.objects.create_user("role-form@example.com")
+        form = AccountForm(instance=user)
+        assert "role" not in form.fields
+
+    def test_signup_form_does_not_expose_role(self):
+        form = AccountSignUpForm()
+        assert "role" not in form.fields
+

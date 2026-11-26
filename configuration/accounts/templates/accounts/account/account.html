@@ -1,8 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% block style %}
-    <link rel="stylesheet"
-          href="{% static 'styles/accounts/account/account.css' %}" />
+    <link rel="stylesheet" href="{% static 'styles/accounts/account/account.css' %}" />
 {% endblock style %}
 {% block content %}
     <section class="container mx-auto max-w-7xl px-4 py-8 sm:py-10">
@@ -14,24 +13,22 @@
                     <h1 class="text-4xl sm:text-5xl font-black leading-tight">
                         Welcome back,
                         <span class="hero-name-pill">
-                            {{ request.user.first_name|default:request.user.username
-                            }}
+                            {{ request.user.first_name|default:request.user.username }}
                         </span>
                         <span aria-hidden="true">👋</span>
                     </h1>
                     <p class="mt-4 opacity-90">
-                        Manage your products, blog posts, support tickets and
-                        account information from one place.
+                        Manage your products, blog posts, support tickets and account information from one place.
                     </p>
                     <div class="flex flex-wrap gap-3 mt-8">
                         <a href="{% url 'accounts:account-edit' %}"
-                           class="btn btn-sm bg-base-100 text-primary border-none hover:bg-base-200">
-                            <i class="fa-solid fa-user-pen" aria-hidden="true"></i>
+                           class="btn btn-sm bg-base-100 text-primary border-none hover:bg-base-200 gap-2">
+                            <span class="material-symbols-rounded" aria-hidden="true">edit</span>
                             Edit Profile
                         </a>
                         <a href="{% url 'account_email' %}"
-                           class="btn btn-sm btn-ghost text-primary-content border-primary-content/30 hover:bg-base-100/10">
-                            <i class="fa-solid fa-gear" aria-hidden="true"></i>
+                           class="btn btn-sm btn-ghost text-primary-content border-primary-content/30 hover:bg-base-100/10 gap-2">
+                            <span class="material-symbols-rounded" aria-hidden="true">settings</span>
                             Account Settings
                         </a>
                     </div>
@@ -41,6 +38,7 @@
                      alt="Site logo" />
             </div>
         </div>
+
         <div class="grid lg:grid-cols-3 gap-6 mt-8">
             <div class="card bg-base-100 shadow-xl border border-base-300">
                 <div class="card-body items-center text-center">
@@ -55,8 +53,7 @@
                         </div>
                     </div>
                     <h2 class="text-2xl font-bold mt-3">
-                        {{ request.user.get_full_name|default:request.user.username
-                        }}
+                        {{ request.user.get_full_name|default:request.user.username }}
                     </h2>
                     <div class="w-full flex justify-evenly items-center">
                         <div class="w-1/4">
@@ -83,18 +80,15 @@
                                   max="100"
                                   aria-label="Profile completion"></progress>
                         <div class="text-sm opacity-70 mt-1">
-                            Profile Completion • {{
-                                user.profile.completion_percent|default:88 }}%
+                            Profile Completion • {{ user.profile.completion_percent|default:88 }}%
                         </div>
                     </div>
                     <div class="w-full flex flex-col items-start mt-6">
                         <b class="text-xl font-bold">Missing Profile Items:</b>
-                        <div class="w-full flex flex-col items-center gap-2">
+                        <div class="w-full flex flex-wrap justify-center gap-2">
                             {% for missing_profile_item in user.profile.missing_profile_items %}
                                 <span class="badge badge-ghost gap-2 badge-pop">
-                                    <i class="material-symbols-rounded text-red-400" aria-hidden="true">
-                                        error_outline
-                                    </i>
+                                    <span class="material-symbols-rounded text-error" aria-hidden="true">error_outline</span>
                                     {{ missing_profile_item }}
                                 </span>
                             {% endfor %}
@@ -105,42 +99,43 @@
                         <div class="w-full flex flex-wrap justify-center gap-2">
                             {% if request.user.is_verified %}
                                 <span class="badge badge-ghost gap-2 badge-pop">
-                                    <i class="fa-solid fa-circle-check text-green-400" aria-hidden="true"></i>
+                                    <span class="material-symbols-rounded text-success" aria-hidden="true">verified</span>
                                     Verified
                                 </span>
                             {% endif %}
                             {% if request.user.is_premium %}
                                 <span class="badge badge-ghost gap-2 badge-pop">
-                                    <i class="fa-solid fa-crown text-amber-400" aria-hidden="true"></i>
+                                    <span class="material-symbols-rounded text-amber-400" aria-hidden="true">workspace_premium</span>
                                     Premium
                                 </span>
                             {% endif %}
                             {% if request.user.is_staff %}
                                 <span class="badge badge-ghost gap-2 badge-pop">
-                                    <i class="fa-solid fa-user-shield text-red-400" aria-hidden="true"></i>
+                                    <span class="material-symbols-rounded text-error" aria-hidden="true">shield</span>
                                     Staff
                                 </span>
                             {% endif %}
                             {% if request.user.is_media %}
                                 <span class="badge badge-ghost gap-2 badge-pop">
-                                    <i class="fa-solid fa-blog text-sky-400" aria-hidden="true"></i>
+                                    <span class="material-symbols-rounded text-sky-400" aria-hidden="true">article</span>
                                     Media
                                 </span>
                             {% endif %}
                         </div>
                     {% endif %}
                     <a href="{% url 'accounts:account-edit' %}"
-                       class="btn btn-outline btn-primary btn-sm w-full mt-6">
-                        <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                       class="btn btn-outline btn-primary btn-sm w-full mt-6 gap-2">
+                        <span class="material-symbols-rounded" aria-hidden="true">edit</span>
                         Edit Profile
                     </a>
                 </div>
             </div>
+
             <div class="lg:col-span-2">
                 <div class="grid sm:grid-cols-2 gap-5">
                     <div class="stat stat-card bg-base-100 rounded-2xl shadow border border-base-300">
                         <div class="stat-figure text-primary text-4xl">
-                            <i class="fa-solid fa-box-open" aria-hidden="true"></i>
+                            <span class="material-symbols-rounded" aria-hidden="true">inventory_2</span>
                         </div>
                         <div class="stat-title">Products</div>
                         <div class="stat-value" data-count="{{ product_count|default:0 }}">0</div>
@@ -148,7 +143,7 @@
                     </div>
                     <div class="stat stat-card bg-base-100 rounded-2xl shadow border border-base-300">
                         <div class="stat-figure text-secondary text-4xl">
-                            <i class="fa-solid fa-newspaper" aria-hidden="true"></i>
+                            <span class="material-symbols-rounded" aria-hidden="true">article</span>
                         </div>
                         <div class="stat-title">Blog Posts</div>
                         <div class="stat-value" data-count="{{ weblog_count|default:0 }}">0</div>
@@ -156,7 +151,7 @@
                     </div>
                     <div class="stat stat-card bg-base-100 rounded-2xl shadow border border-base-300">
                         <div class="stat-figure text-success text-4xl">
-                            <i class="fa-solid fa-ticket" aria-hidden="true"></i>
+                            <span class="material-symbols-rounded" aria-hidden="true">confirmation_number</span>
                         </div>
                         <div class="stat-title">Tickets</div>
                         <div class="stat-value" data-count="{{ ticket_count|default:0 }}">0</div>
@@ -164,7 +159,7 @@
                     </div>
                     <div class="stat stat-card bg-base-100 rounded-2xl shadow border border-base-300">
                         <div class="stat-figure text-warning text-4xl">
-                            <i class="fa-solid fa-heart" aria-hidden="true"></i>
+                            <span class="material-symbols-rounded" aria-hidden="true">favorite</span>
                         </div>
                         <div class="stat-title">Favorites</div>
                         <div class="stat-value" data-count="{{ favorite_count|default:0 }}">0</div>
