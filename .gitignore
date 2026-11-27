@@ -178,3 +178,5 @@ target/
 
 .roo/
 .zed/
+structure.py
+size.py

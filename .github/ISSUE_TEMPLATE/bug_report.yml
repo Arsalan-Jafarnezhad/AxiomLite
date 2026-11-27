@@ -1,0 +1,76 @@
+name: Bug report
+description: Create a bug report to help us improve AxiomLite
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a bug. Please do not include passwords, tokens, environment files, or sensitive user data.
+
+  - type: input
+    id: summary
+    attributes:
+      label: Summary
+      description: A clear, concise description of the bug.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: |
+        Minimal steps to reproduce the behavior.
+      placeholder: |
+        1. Go to '...'
+        2. Click on '....'
+        3. Scroll down to '....'
+        4. See error
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: A clear, concise description of what you expected to happen.
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: A clear, concise description of what actually happened.
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: |
+        - Python version:
+        - Django version:
+        - Operating system:
+        - Database (SQLite / PostgreSQL / MySQL):
+        - Browser (if frontend-related):
+      value: |
+        - Python version:
+        - Django version:
+        - Operating system:
+        - Database:
+        - Browser:
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: |
+        Relevant log output or error messages. Remove any sensitive information (passwords, tokens, API keys, personal data) before pasting.
+      render: shell
+    validations:
+      required: false

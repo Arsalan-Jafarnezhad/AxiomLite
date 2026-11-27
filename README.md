@@ -54,6 +54,21 @@ The project is designed around a modular Django application structure so that in
 
 ---
 
+## 📖 Documentation
+
+Detailed, implementation-specific documentation lives in the `docs/` directory:
+
+* [Architecture overview](docs/architecture/overview.md) — Django applications, interactions, and infrastructure.
+* [Application responsibilities](docs/architecture/applications.md) — what each Django app owns.
+* [Deployment](docs/deployment/) — development and production deployment notes.
+* [Development environment](docs/development/environment.md) — local setup, testing, and migrations.
+* [Architecture Decision Records](docs/decisions/) — ADR template and recorded decisions.
+* [Releasing](docs/development/releasing.md) — Semantic Versioning release workflow.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for contributor guidelines and [CHANGELOG.md](CHANGELOG.md) for release history.
+
+---
+
 ## ✨ Features
 
 ### 👤 Authentication & Accounts
@@ -1127,11 +1142,23 @@ Configure Sentry through environment variables rather than committing DSNs to th
 
 ---
 
+# 🤖 AI agent & skill documentation
+
+This repository includes AI engineering instructions and a mandatory backend skill for AI coding agents:
+
+* [`AGENTS.md`](AGENTS.md) — repository-wide AI instructions and the mandatory skill policy.
+* [`.agents/skills/backend/`](.agents/skills/backend/) — the backend engineering knowledge base (SKILL.md plus domain references, playbooks, and checklists).
+* [`.github/copilot-instructions.md`](.github/copilot-instructions.md) — GitHub Copilot adapter pointing to the canonical `AGENTS.md` and skill.
+
+Agents working on backend tasks must read `.agents/skills/backend/SKILL.md` before implementing, per the mandatory skill policy in `AGENTS.md`.
+
+---
+
 # 🤝 Contributing
 
-Contributions are welcome.
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) for the full contributor guidelines, including development setup, testing, code quality, commit conventions, pull request requirements, and the versioning and release process.
 
-A good contribution workflow is:
+A typical contribution flow:
 
 ```bash
 git clone https://github.com/Arsalan-Jafarnezhad/AxiomLite.git
@@ -1144,7 +1171,7 @@ Make your changes, run the relevant tests and quality checks, then commit:
 
 ```bash
 git add .
-git commit -m "Add my feature"
+git commit -m "feat(accounts): add my feature"
 git push origin feature/my-feature
 ```
 
@@ -1171,6 +1198,17 @@ isort configuration/
 ```bash
 pylint configuration/
 ```
+
+---
+
+## 📦 Versioning
+
+This project follows [Semantic Versioning](https://semver.org/).
+
+The current development version is recorded in the root [`VERSION`](VERSION) file. Release tags use the `v` prefix (for example `v0.1.0`). See [CHANGELOG.md](CHANGELOG.md) for release history and [docs/development/releasing.md](docs/development/releasing.md) for the release workflow.
+
+---
+
 
 ---
 

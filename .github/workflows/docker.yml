@@ -1,0 +1,22 @@
+name: Docker
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build application image
+        run: docker build -t axiomlite:ci .
+      - name: Validate production Compose configuration
+        run: docker compose -f docker-compose.prod.yml config
+      - name: Validate development Compose configuration
+        run: docker compose -f docker-compose.yml config

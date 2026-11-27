@@ -1,0 +1,75 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Validate tag and version
+        id: validate
+        run: |
+          python - <<'PY'
+          import os, re, sys
+
+          tag = os.environ["GITHUB_REF_NAME"]  # e.g. v0.1.0
+          if not tag.startswith("v"):
+              sys.exit(f"Tag {tag!r} must start with 'v'")
+
+          tag_version = tag[1:]
+          semver = (
+              r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
+              r"(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?"
+              r"(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$"
+          )
+          if not re.fullmatch(semver, tag_version):
+              sys.exit(f"Tag {tag!r} is not valid SemVer")
+
+          version = open("VERSION", encoding="utf-8").read().strip()
+          if version != tag_version:
+              sys.exit(
+                  f"VERSION {version!r} does not match Git tag {tag!r}"
+              )
+
+          changelog = open("CHANGELOG.md", encoding="utf-8").read()
+          heading = f"## [{tag_version}]"
+          if heading not in changelog.splitlines():
+              sys.exit(f"Changelog section {heading!r} not found in CHANGELOG.md")
+
+          # Extract the changelog section for use as release notes.
+          lines = changelog.splitlines()
+          start = next(i for i, line in enumerate(lines) if line == heading)
+          end = None
+          for j in range(start + 1, len(lines)):
+              if lines[j].startswith("## ["):
+                  end = j
+                  break
+          section = "\n".join(lines[start:end if end else len(lines)])
+
+          notes_file = "release-notes.md"
+          with open(notes_file, "w", encoding="utf-8") as fh:
+              fh.write(section + "\n")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"tag={tag}\n")
+              fh.write(f"notes_file={notes_file}\n")
+          PY
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.validate.outputs.tag }}" \
+            --title "Release ${{ steps.validate.outputs.tag }}" \
+            --notes-file "${{ steps.validate.outputs.notes_file }}" \
+            --latest
