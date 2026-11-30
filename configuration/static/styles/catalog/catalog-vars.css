@@ -1,0 +1,120 @@
+/* ==========================================================================
+   Catalog App — Design Tokens (Solid colors, no transparency issues)
+   ========================================================================== */
+
+:root {
+    /* Border radius */
+    --cat-radius-sm: 0.5rem;
+    --cat-radius: 1rem;
+    --cat-radius-lg: 1.5rem;
+    --cat-radius-full: 9999px;
+
+    /* Shadows */
+    --cat-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    --cat-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+    --cat-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    --cat-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    --cat-shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+    --cat-shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.15);
+
+    /* Transitions */
+    --cat-transition-fast: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+    --cat-transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --cat-transition-slow: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+
+    /* Layout */
+    --cat-card-gap: 1.5rem;
+    --cat-section-gap: 3rem;
+    --cat-page-padding: 1.5rem;
+
+    /* Z-index */
+    --cat-z-dropdown: 50;
+    --cat-z-modal: 100;
+    --cat-z-toast: 200;
+
+    /* Solid color palette (theme-independent fallbacks) */
+    --cat-color-primary: #6366f1;
+    --cat-color-primary-dark: #4f46e5;
+    --cat-color-success: #10b981;
+    --cat-color-warning: #f59e0b;
+    --cat-color-error: #ef4444;
+    --cat-color-info: #3b82f6;
+    --cat-color-base-100: #ffffff;
+    --cat-color-base-200: #f9fafb;
+    --cat-color-base-300: #e5e7eb;
+    --cat-color-base-content: #111827;
+    --cat-color-base-content-light: #6b7280;
+}
+
+/* Dark theme overrides */
+[data-theme="dark"],
+[data-theme="night"],
+[data-theme="black"] {
+    --cat-color-base-100: #111827;
+    --cat-color-base-200: #1f2937;
+    --cat-color-base-300: #374151;
+    --cat-color-base-content: #f9fafb;
+    --cat-color-base-content-light: #9ca3af;
+}
+
+/* ==========================================================================
+   Base utilities
+   ========================================================================== */
+
+.material-symbols-rounded {
+    font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+}
+
+.material-symbols-rounded.filled {
+    font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24;
+}
+
+.material-symbols-rounded.bold {
+    font-variation-settings: "FILL" 0, "wght" 700, "GRAD" 0, "opsz" 24;
+}
+
+.md-18 { font-size: 18px; }
+.md-20 { font-size: 20px; }
+.md-24 { font-size: 24px; }
+.md-28 { font-size: 28px; }
+.md-32 { font-size: 32px; }
+.md-36 { font-size: 36px; }
+.md-40 { font-size: 40px; }
+.md-48 { font-size: 48px; }
+.md-56 { font-size: 56px; }
+.md-64 { font-size: 64px; }
+.md-72 { font-size: 72px; }
+.md-96 { font-size: 96px; }
+
+.cat-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+}
+
+/* CoreUI Icons — flags (.cif-*) and brands (.cib-*) only */
+.cif-, .cib- {
+    display: inline-block;
+    line-height: 1;
+    speak: none;
+    font-style: normal;
+    font-weight: normal;
+    font-variant: normal;
+    text-transform: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+.cif-sm { width: 1.25em; height: 1em; }
+.cif-md { width: 1.5em; height: 1em; }
+.cif-lg { width: 2em; height: 1.333em; }
+
+.cib-sm { font-size: 0.875rem; }
+.cib-md { font-size: 1rem; }
+.cib-lg { font-size: 1.25rem; }

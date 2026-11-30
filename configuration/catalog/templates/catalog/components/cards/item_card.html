@@ -1,0 +1,181 @@
+{# Catalog — reusable record card for the generic list #}
+<div class="card catalog-item-card group min-w-0 overflow-hidden border border-base-300/70 bg-base-100 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-primary/30 hover:shadow-xl hover:shadow-base-content/5">
+    {% with obj=row.obj %}
+        <div class="relative">
+            <a href="{{ row.detail_url }}" class="catalog-item-media relative block h-44 overflow-hidden bg-base-200" aria-label="Open {{ obj }}">
+                {% if obj.image %}
+                    <img src="{{ obj.image.url }}" alt="{{ obj }}" loading="lazy"
+                         class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent"></div>
+                {% else %}
+                    <div class="relative grid h-full place-items-center overflow-hidden bg-gradient-to-br from-base-200 via-base-200 to-base-300/70">
+                        <span class="pointer-events-none absolute -right-7 -top-12 size-40 rounded-full border border-base-content/5"></span>
+                        <span class="pointer-events-none absolute -right-1 -top-6 size-28 rounded-full border border-base-content/5"></span>
+                        <span class="pointer-events-none absolute -bottom-14 -left-6 size-36 rounded-full border border-base-content/5"></span>
+                        <span class="relative grid size-[4.25rem] place-items-center rounded-[1.35rem] border border-base-content/10 bg-base-100/80 text-primary shadow-lg shadow-base-content/5 transition duration-300 group-hover:scale-105 group-hover:-rotate-3">
+                            {% if obj.payment_id %}
+                                <span class="material-symbols-rounded text-4xl" aria-hidden="true">payments</span>
+                            {% elif obj.order or obj.order_id %}
+                                <span class="material-symbols-rounded text-4xl" aria-hidden="true">shopping_bag</span>
+                            {% elif obj.product %}
+                                <span class="material-symbols-rounded text-4xl" aria-hidden="true">inventory_2</span>
+                            {% elif obj.code %}
+                                <span class="material-symbols-rounded text-4xl" aria-hidden="true">sell</span>
+                            {% elif obj.parent_id %}
+                                <span class="material-symbols-rounded text-4xl" aria-hidden="true">account_tree</span>
+                            {% else %}
+                                <span class="material-symbols-rounded text-4xl" aria-hidden="true">dataset</span>
+                            {% endif %}
+                        </span>
+                        <span class="absolute bottom-4 left-5 text-[.65rem] font-extrabold uppercase tracking-[.16em] text-base-content/30">Catalog record</span>
+                    </div>
+                {% endif %}
+            </a>
+
+            <div class="absolute left-3 top-3 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-1.5">
+                {% if obj.get_status_display %}
+                    {% include "catalog/components/badge.html" with text=obj.get_status_display variant=obj.status_class|default:"neutral" size="sm" appearance="soft" dot=True extra_classes="shadow-sm backdrop-blur" only %}
+                {% elif obj.code %}
+                    {% if obj.is_active %}
+                        {% include "catalog/components/badge.html" with text="Enabled offer" variant="success" size="sm" appearance="soft" icon="check_circle" only %}
+                    {% else %}
+                        {% include "catalog/components/badge.html" with text="Disabled offer" variant="neutral" size="sm" appearance="soft" icon="pause_circle" only %}
+                    {% endif %}
+                {% endif %}
+            </div>
+
+            {% if obj.has_discount %}
+                <span class="absolute bottom-3 right-3">
+                    {% include "catalog/components/badge.html" with text=obj.discount_percentage_display suffix=" OFF" variant="error" size="sm" appearance="solid" icon="sell" only %}
+                </span>
+            {% endif %}
+        </div>
+
+        <div class="card-body min-w-0 gap-4 p-4 sm:p-5">
+            <div class="min-w-0">
+                <div class="mb-2 flex min-w-0 items-center justify-between gap-2">
+                    {% if obj.payment_id %}
+                        <span class="truncate text-[.68rem] font-bold uppercase tracking-[.1em] text-primary">Payment record</span>
+                    {% elif obj.category %}
+                        <span class="truncate text-[.68rem] font-bold uppercase tracking-[.1em] text-primary">{{ obj.category.name }}</span>
+                    {% elif obj.product %}
+                        <span class="truncate text-[.68rem] font-bold uppercase tracking-[.1em] text-primary">{{ obj.product.name }}</span>
+                    {% elif obj.order %}
+                        <span class="truncate text-[.68rem] font-bold uppercase tracking-[.1em] text-primary">Order {{ obj.order.order_id }}</span>
+                    {% elif obj.order_id %}
+                        <span class="truncate text-[.68rem] font-bold uppercase tracking-[.1em] text-primary">Order {{ obj.order_id }}</span>
+                    {% elif obj.code %}
+                        <span class="truncate text-[.68rem] font-bold uppercase tracking-[.1em] text-primary">Discount code</span>
+                    {% else %}
+                        <span class="text-[.68rem] font-bold uppercase tracking-[.1em] text-base-content/40">Record #{{ obj.pk }}</span>
+                    {% endif %}
+                    {% if obj.average_rating %}
+                        <span class="inline-flex shrink-0 items-center gap-1 text-xs font-extrabold text-base-content/75">
+                            <span class="material-symbols-rounded text-sm text-amber-500" aria-hidden="true">star</span>
+                            {{ obj.average_rating }}
+                        </span>
+                    {% elif obj.rating %}
+                        <span class="inline-flex shrink-0 items-center gap-1 text-xs font-extrabold text-base-content/75">
+                            <span class="material-symbols-rounded text-sm text-amber-500" aria-hidden="true">star</span>
+                            {{ obj.rating }}/5
+                        </span>
+                    {% endif %}
+                </div>
+
+                <h3 class="line-clamp-2 min-h-12 text-[.98rem] font-extrabold leading-6 tracking-[-.02em] text-base-content">
+                    <a href="{{ row.detail_url }}" class="transition-colors hover:text-primary">{{ obj }}</a>
+                </h3>
+
+                <p class="mt-2 line-clamp-2 min-h-10 text-xs leading-5 text-base-content/55">
+                    {% if obj.description %}
+                        {{ obj.description|truncatechars:105 }}
+                    {% elif obj.text %}
+                        {{ obj.text|truncatechars:105 }}
+                    {% elif obj.parent_id %}
+                        Subcategory in the catalog hierarchy
+                    {% elif obj.product %}
+                        Linked product · {{ obj.product.name }}
+                    {% elif obj.order %}
+                        Order reference · {{ obj.order.order_id }}
+                    {% elif obj.payment_id %}
+                        {% if obj.transaction_id %}Transaction {{ obj.transaction_id }}{% else %}Payment reference {{ obj.payment_id }}{% endif %}
+                    {% elif obj.user %}
+                        Customer · {{ obj.user.get_full_name|default:obj.user.username }}
+                    {% elif obj.code %}
+                        {% if obj.discount_percent %}{{ obj.discount_percent }}% promotional discount{% elif obj.fixed_discount_amount %}Fixed-amount promotional discount{% else %}Promotional discount code{% endif %}
+                    {% else %}
+                        Catalog record created {{ obj.created|date:"M j, Y" }}.
+                    {% endif %}
+                </p>
+            </div>
+
+            <!-- Primary value / useful model-specific detail -->
+            <div class="flex min-h-[3.5rem] items-end justify-between gap-3 border-t border-base-300/70 pt-3">
+                <div class="min-w-0">
+                    {% if obj.final_price_display %}
+                        <p class="text-[.65rem] font-bold uppercase tracking-[.12em] text-base-content/40">Selling price</p>
+                        <div class="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                            <span class="text-base font-black tracking-tight text-base-content">{{ obj.final_price_display }}</span>
+                            {% if obj.has_discount %}<span class="text-[.7rem] font-semibold text-base-content/35 line-through">{{ obj.price_display }}</span>{% endif %}
+                        </div>
+                    {% elif obj.final_amount_display %}
+                        <p class="text-[.65rem] font-bold uppercase tracking-[.12em] text-base-content/40">Order total</p>
+                        <p class="mt-1 text-base font-black tracking-tight text-base-content">{{ obj.final_amount_display }}</p>
+                    {% elif obj.amount_display %}
+                        <p class="text-[.65rem] font-bold uppercase tracking-[.12em] text-base-content/40">Payment amount</p>
+                        <p class="mt-1 text-base font-black tracking-tight text-base-content">{{ obj.amount_display }}</p>
+                    {% elif obj.subtotal_display %}
+                        <p class="text-[.65rem] font-bold uppercase tracking-[.12em] text-base-content/40">Line subtotal</p>
+                        <p class="mt-1 text-base font-black tracking-tight text-base-content">{{ obj.subtotal_display }}</p>
+                    {% elif obj.code %}
+                        <p class="text-[.65rem] font-bold uppercase tracking-[.12em] text-base-content/40">Redemptions</p>
+                        <p class="mt-1 text-base font-black tracking-tight text-base-content">{{ obj.usages }} <span class="text-xs font-semibold text-base-content/45">uses</span></p>
+                    {% elif obj.rating %}
+                        <p class="text-[.65rem] font-bold uppercase tracking-[.12em] text-base-content/40">Customer rating</p>
+                        <p class="mt-1 text-base font-black tracking-tight text-base-content">{{ obj.rating }} <span class="text-xs font-semibold text-base-content/45">/ 5</span></p>
+                    {% else %}
+                        <p class="text-[.65rem] font-bold uppercase tracking-[.12em] text-base-content/40">Record ID</p>
+                        <p class="mt-1 font-mono text-sm font-bold text-base-content/75">#{{ obj.pk }}</p>
+                    {% endif %}
+                </div>
+
+                {% if obj.price_display %}
+                    <div class="shrink-0 text-right">
+                        <p class="text-[.65rem] font-bold uppercase tracking-[.12em] text-base-content/40">Inventory</p>
+                        <p class="mt-1 text-sm font-extrabold {% if obj.stock == 0 %}text-error{% else %}text-base-content/75{% endif %}">{{ obj.stock }} <span class="text-[.68rem] font-semibold text-base-content/40">units</span></p>
+                    </div>
+                {% elif obj.payment_method %}
+                    <div class="max-w-[45%] shrink-0 text-right">
+                        <p class="text-[.65rem] font-bold uppercase tracking-[.12em] text-base-content/40">Method</p>
+                        <p class="mt-1 truncate text-xs font-bold text-base-content/75">{{ obj.get_payment_method_display|default:obj.payment_method }}</p>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Footer -->
+            <div class="flex items-center justify-between gap-3 pt-0.5">
+                <span class="inline-flex min-w-0 items-center gap-1.5 truncate text-[.68rem] font-medium text-base-content/40">
+                    <span class="material-symbols-rounded text-sm" aria-hidden="true">schedule</span>
+                    {% if obj.created %}{{ obj.created|date:"M j, Y" }}{% else %}Recently added{% endif %}
+                </span>
+                <div class="flex shrink-0 items-center gap-1">
+                    <a href="{{ row.detail_url }}" class="btn btn-ghost btn-sm btn-square rounded-lg text-base-content/60 hover:bg-primary/10 hover:text-primary" title="View {{ obj }}" aria-label="View {{ obj }}">
+                        <span class="material-symbols-rounded text-lg" aria-hidden="true">arrow_outward</span>
+                    </a>
+                    {% if row.update_url %}
+                        <a href="{{ row.update_url }}" class="btn btn-ghost btn-sm btn-square rounded-lg text-base-content/60 hover:bg-info/10 hover:text-info" title="Edit {{ obj }}" aria-label="Edit {{ obj }}">
+                            <span class="material-symbols-rounded text-lg" aria-hidden="true">edit</span>
+                        </a>
+                    {% endif %}
+                    {% if row.delete_url %}
+                        <a href="{{ row.delete_url }}" class="btn btn-ghost btn-sm btn-square rounded-lg text-base-content/60 hover:bg-error/10 hover:text-error"
+                           title="Delete {{ obj }}" aria-label="Delete {{ obj }}"
+                           data-cat-confirm="Are you sure you want to delete this item?">
+                            <span class="material-symbols-rounded text-lg" aria-hidden="true">delete</span>
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    {% endwith %}
+</div>

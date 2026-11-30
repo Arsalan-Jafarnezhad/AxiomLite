@@ -16,11 +16,31 @@ side-panel later.
 from django.urls import path
 
 from catalog.views import views
+from catalog.views.storefront import StorefrontIndexView, StorefrontProductDetailView
+from catalog.views.cart import CartView, CartAddView, CartUpdateView, CartRemoveView, CartClearView
+from catalog.views.checkout import CheckoutView, PaymentRetryView
+from catalog.views.payments import ZarinPalCallbackView, PaymentResultView
+from catalog.views.customer import CustomerOrderListView, CustomerOrderDetailView
 
 app_name = "catalog"
 
 urlpatterns = [
-    path("", views.CategoryListView.as_view(), name="index"),
+    path("", views.CatalogIndexView.as_view(), name="index"),
+
+    # ── Customer storefront ──────────────────────────────────────────────
+    path("store/", StorefrontIndexView.as_view(), name="storefront"),
+    path("store/products/<slug:slug>/", StorefrontProductDetailView.as_view(), name="storefront-product-detail"),
+    path("cart/", CartView.as_view(), name="cart"),
+    path("cart/add/<int:product_id>/", CartAddView.as_view(), name="cart-add"),
+    path("cart/update/<int:product_id>/", CartUpdateView.as_view(), name="cart-update"),
+    path("cart/remove/<int:product_id>/", CartRemoveView.as_view(), name="cart-remove"),
+    path("cart/clear/", CartClearView.as_view(), name="cart-clear"),
+    path("checkout/", CheckoutView.as_view(), name="checkout"),
+    path("orders/mine/", CustomerOrderListView.as_view(), name="customer-order-list"),
+    path("orders/mine/<str:order_id>/", CustomerOrderDetailView.as_view(), name="customer-order-detail"),
+    path("orders/mine/<str:order_id>/pay/", PaymentRetryView.as_view(), name="payment-retry"),
+    path("payments/zarinpal/callback/", ZarinPalCallbackView.as_view(), name="zarinpal-callback"),
+    path("payments/result/<str:payment_id>/", PaymentResultView.as_view(), name="payment-result"),
     # ── Category ──────────────────────────────────────────────────────────
     path("categories/", views.CategoryListView.as_view(), name="category-list"),
     path("categories/add/", views.CategoryCreateView.as_view(), name="category-create"),

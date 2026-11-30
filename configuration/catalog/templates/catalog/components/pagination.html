@@ -1,0 +1,45 @@
+{# Catalog — filter-preserving pagination #}
+{% if is_paginated %}
+    <nav aria-label="Pagination" class="flex flex-col gap-3 rounded-2xl border border-base-300/70 bg-base-100 p-3 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <p class="px-1 text-xs font-medium text-base-content/50">
+            Page <span class="font-extrabold text-base-content">{{ page_obj.number }}</span>
+            of <span class="font-extrabold text-base-content">{{ page_obj.paginator.num_pages }}</span>
+            <span class="mx-1 text-base-content/25">·</span>
+            {{ page_obj.paginator.count }} total records
+        </p>
+
+        <div class="flex items-center justify-between gap-2 sm:justify-end">
+            {% if page_obj.has_previous %}
+                <a href="?{% if request.GET %}{{ request.GET.urlencode }}&amp;{% endif %}page={{ page_obj.previous_page_number }}"
+                   rel="prev" aria-label="Go to previous page"
+                   class="btn btn-ghost btn-sm min-h-10 gap-1 rounded-xl border border-base-300/70 px-3">
+                    <span class="material-symbols-rounded text-lg" aria-hidden="true">chevron_left</span>
+                    <span>Previous</span>
+                </a>
+            {% else %}
+                <span class="btn btn-ghost btn-sm min-h-10 gap-1 rounded-xl border border-base-300/50 px-3 opacity-35" aria-disabled="true">
+                    <span class="material-symbols-rounded text-lg" aria-hidden="true">chevron_left</span>
+                    <span>Previous</span>
+                </span>
+            {% endif %}
+
+            <span class="inline-flex min-h-10 items-center rounded-xl bg-base-200 px-3 text-xs font-extrabold tabular-nums text-base-content/65">
+                {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+            </span>
+
+            {% if page_obj.has_next %}
+                <a href="?{% if request.GET %}{{ request.GET.urlencode }}&amp;{% endif %}page={{ page_obj.next_page_number }}"
+                   rel="next" aria-label="Go to next page"
+                   class="btn btn-ghost btn-sm min-h-10 gap-1 rounded-xl border border-base-300/70 px-3">
+                    <span>Next</span>
+                    <span class="material-symbols-rounded text-lg" aria-hidden="true">chevron_right</span>
+                </a>
+            {% else %}
+                <span class="btn btn-ghost btn-sm min-h-10 gap-1 rounded-xl border border-base-300/50 px-3 opacity-35" aria-disabled="true">
+                    <span>Next</span>
+                    <span class="material-symbols-rounded text-lg" aria-hidden="true">chevron_right</span>
+                </span>
+            {% endif %}
+        </div>
+    </nav>
+{% endif %}

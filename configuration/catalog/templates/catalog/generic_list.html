@@ -1,143 +1,233 @@
-{% extends "base.html" %} {% load catalog_extras %} {% block title %}{{
-    model_label_plural }}{% endblock %} {% block content %}
-    <div class="flex flex-wrap justify-between items-end gap-4 mb-8">
-        <div>
-            <p class="text-primary font-mono text-xs tracking-widest uppercase mb-1">Catalog Admin</p>
-            <h1 class="text-3xl font-black">{{ model_label_plural }}</h1>
-            <p class="text-sm text-base-content/50 mt-1">{{ rows|length }} item{{ rows|length|pluralize }}</p>
-        </div>
-        {% if create_url_name %}
-            <a class="btn btn-primary gap-2 shadow-lg shadow-primary/20"
-               href="{% url create_url_name %}">
-                <span class="material-symbols-rounded text-lg">add</span>
-                Add {{ model_label }}
-            </a>
-        {% endif %}
-    </div>
-    {% block filters %}{% endblock %}
-    {% if rows %}
-        <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {% for row in rows %}
-                {% with obj=row.obj %}
-                    <div class="group card bg-base-100 border border-base-300 shadow-sm hover:shadow-xl hover:border-primary/40 transition-all duration-300 overflow-hidden">
-                        <a href="{{ row.detail_url }}"
-                           class="relative block aspect-[4/3] bg-base-200 overflow-hidden">
-                            {% with img=obj|getattribute:"image" %}
-                                {% if img %}
-                                    <img src="{{ img.url }}"
-                                         alt="{{ obj }}"
-                                         loading="lazy"
-                                         class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                                {% else %}
-                                    <div class="w-full h-full flex items-center justify-center text-base-content/15">
-                                        <span class="material-symbols-rounded" style="font-size: 56px">inventory_2</span>
-                                    </div>
-                                {% endif %} {% endwith %} {% with
-                                status_class=obj|getattribute:"status_class" %} {% if status_class
-                                    %}
-                                    <span class="badge badge-{{ status_class }} absolute top-3 left-3 shadow-md">{{ obj.get_status_display }}</span>
-                                {% endif %} {% endwith %} {% with
-                                discount=obj|getattribute:"has_discount" %} {% if discount %}
-                                <span class="badge badge-error absolute top-3 right-3 shadow-md gap-1">
-                                    <span class="material-symbols-rounded text-xs">local_offer</span>
-                                    -{{ obj.discount_percentage_display }}
-                                </span>
-                            {% endif %}
-                {% endwith %}
-                <div class="absolute inset-0 bg-base-300/0 group-hover:bg-base-300/10 transition-colors"></div>
-                </a>
-                <div class="card-body p-4 gap-2">
-                    <a href="{{ row.detail_url }}"
-                       class="font-bold leading-snug line-clamp-2 hover:text-primary transition-colors">{{ obj }}</a>
-                    <div class="flex items-center justify-between mt-1">
-                        {% with price=obj|getattribute:"final_price_display" %} {% with
-                            amount=obj|getattribute:"amount_display" %} {% with
-                                final=obj|getattribute:"final_amount_display" %} {% if price %}
-                                <span class="text-lg font-black text-primary">{{ price }}</span>
-                            {% elif amount %}
-                                <span class="text-lg font-black text-primary">{{ amount }}</span>
-                            {% elif final %}
-                                <span class="text-lg font-black text-primary">{{ final }}</span>
-                            {% else %}
-                                <span class="text-xs font-mono text-base-content/30">#{{ obj.pk }}</span>
-                            {% endif %} {% endwith %} {% endwith %} {% endwith %} {% with
-                            rating=obj|getattribute:"average_rating" %} {% if rating %}
-                            <span class="flex items-center gap-1 text-xs text-base-content/60">
-                                <span class="material-symbols-rounded text-amber-400 text-sm">star</span>
-                                {{ rating }}
-                                <span class="opacity-50">({{ obj.rating_count }})</span>
-                            </span>
-                        {% endif %}
-            {% endwith %}
-        </div>
-        <div class="flex items-center gap-3 text-xs text-base-content/40 mt-1">
-            {% with stock=obj|getattribute:"stock" %} {% if stock or stock
-                == 0 %}
-                <span class="flex items-center gap-1">
-                    <span class="material-symbols-rounded text-sm">package_2</span>
-                    {{ stock }} in stock
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ model_label_plural }} · Catalog{% endblock %}
+
+{% block content %}
+<style>
+    .catalog-list-page {
+        --cl-line: color-mix(in srgb, var(--color-base-content) 10%, transparent);
+        --cl-muted: color-mix(in srgb, var(--color-base-content) 60%, transparent);
+        --cl-soft: color-mix(in srgb, var(--color-base-content) 4%, transparent);
+    }
+
+    .cl-hero {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        border: 1px solid color-mix(in srgb, var(--color-neutral-content) 12%, transparent);
+        border-radius: 1.5rem;
+        color: var(--color-neutral-content);
+        background:
+            radial-gradient(circle at 88% 12%, color-mix(in srgb, var(--color-primary) 34%, transparent), transparent 22rem),
+            radial-gradient(circle at 12% 100%, color-mix(in srgb, var(--color-accent) 18%, transparent), transparent 22rem),
+            var(--color-neutral);
+    }
+
+    .cl-hero::before {
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        background-image:
+            linear-gradient(color-mix(in srgb, var(--color-neutral-content) 5%, transparent) 1px, transparent 1px),
+            linear-gradient(90deg, color-mix(in srgb, var(--color-neutral-content) 5%, transparent) 1px, transparent 1px);
+        background-size: 38px 38px;
+        content: "";
+        mask-image: linear-gradient(115deg, transparent 4%, #000 100%);
+        pointer-events: none;
+    }
+
+    .cl-hero-orbit {
+        position: absolute;
+        z-index: -1;
+        top: -8rem;
+        right: 7%;
+        width: 21rem;
+        height: 21rem;
+        border: 1px solid color-mix(in srgb, var(--color-neutral-content) 13%, transparent);
+        border-radius: 50%;
+        box-shadow:
+            0 0 0 2.25rem color-mix(in srgb, var(--color-neutral-content) 3%, transparent),
+            0 0 0 4.5rem color-mix(in srgb, var(--color-neutral-content) 2%, transparent);
+        pointer-events: none;
+    }
+
+    .cl-kicker {
+        color: var(--cl-muted);
+        font-size: .68rem;
+        font-weight: 800;
+        letter-spacing: .14em;
+        line-height: 1.2;
+        text-transform: uppercase;
+    }
+
+    .cl-hero-kicker {
+        color: color-mix(in srgb, var(--color-neutral-content) 65%, transparent);
+    }
+
+    .cl-panel {
+        border: 1px solid var(--cl-line);
+        border-radius: 1.2rem;
+        background: var(--color-base-100);
+        box-shadow: 0 8px 28px color-mix(in srgb, var(--color-base-content) 4%, transparent);
+    }
+
+    .cl-muted { color: var(--cl-muted); }
+
+    .cl-filter-input {
+        min-height: 2.9rem;
+        border-color: var(--cl-line);
+        background: var(--color-base-100);
+        transition: border-color .18s ease, box-shadow .18s ease;
+    }
+
+    .cl-filter-input:focus {
+        border-color: var(--color-primary);
+        outline: 2px solid color-mix(in srgb, var(--color-primary) 18%, transparent);
+        outline-offset: 1px;
+    }
+
+    .cl-focus-ring:focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: 3px;
+    }
+
+    .cl-section-heading {
+        font-size: 1rem;
+        font-weight: 800;
+        letter-spacing: -.025em;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .cl-enter {
+            animation: cl-enter .45s both;
+        }
+
+        @keyframes cl-enter {
+            from { opacity: 0; transform: translateY(9px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    }
+
+    @media (max-width: 640px) {
+        .cl-hero-orbit { right: -11rem; }
+    }
+</style>
+
+<div class="catalog-list-page mx-auto w-full max-w-7xl space-y-6 px-4 pb-12 pt-5 sm:px-6 lg:px-8">
+    {% include "catalog/components/page_header.html" with variant="hero" show_breadcrumb=True current_label=model_label_plural eyebrow="Catalog management" title=model_label_plural subtitle="Review, organize, and maintain your catalog records from one place. Keep every entry accurate and up to date." icon="dataset" context_label="Management view" context_icon="check_circle" primary_url_name=create_url_name primary_prefix="Add" primary_label=model_label only %}
+
+    <!-- Overview metrics -->
+    <section aria-label="List overview" class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {% include "catalog/components/stat_card.html" with layout="horizontal" label="On this page" value=rows|length icon="view_list" tone="primary" only %}
+        {% include "catalog/components/stat_card.html" with layout="horizontal" label="Total records" value=page_obj.paginator.count icon="database" tone="info" only %}
+        {% include "catalog/components/stat_card.html" with layout="horizontal" label="Current page" value=page_obj.number meta_value=page_obj.paginator.num_pages meta_prefix="of " meta_suffix=" pages" icon="layers" tone="success" only %}
+    </section>
+
+    <!-- Search and filters -->
+    <section class="cl-panel cl-enter p-4 sm:p-5" aria-label="Search and filters">
+        <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+            <div class="flex items-center gap-3">
+                <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+                    <span class="material-symbols-rounded" aria-hidden="true">tune</span>
                 </span>
-            {% endif %} {% endwith %} {% with
-            cat=obj|getattribute:"category" %} {% if cat %}
-            <span class="flex items-center gap-1 truncate">
-                <span class="material-symbols-rounded text-sm">category</span>
-                {{ cat }}
-            </span>
-    {% endif %}
-{% endwith %}
-</div>
-<div class="divider my-1"></div>
-<div class="flex items-center justify-between">
-    <span class="text-xs font-mono text-base-content/30">#{{ obj.pk }}</span>
-    <div class="flex gap-1">
-        <a class="btn btn-xs btn-ghost tooltip"
-           data-tip="View"
-           href="{{ row.detail_url }}">
-            <span class="material-symbols-rounded text-base">visibility</span>
-        </a>
-        <a class="btn btn-xs btn-ghost text-primary tooltip"
-           data-tip="Edit"
-           href="{{ row.update_url }}">
-            <span class="material-symbols-rounded text-base">edit</span>
-        </a>
-        <a class="btn btn-xs btn-ghost text-error tooltip"
-           data-tip="Delete"
-           href="{{ row.delete_url }}">
-            <span class="material-symbols-rounded text-base">delete</span>
-        </a>
-    </div>
-</div>
-</div>
-</div>
-{% endwith %}
-{% endfor %}
-</div>
-{% else %}
-<div class="card bg-base-100 border border-dashed border-base-300">
-    <div class="card-body items-center text-center py-20">
-        <span class="material-symbols-rounded text-5xl text-base-content/15 mb-3">inventory_2</span>
-        <p class="text-base-content/50 font-medium">No {{ model_label_plural|lower }} yet.</p>
-        {% if create_url_name %}
-            <a class="btn btn-primary btn-sm gap-2 mt-4"
-               href="{% url create_url_name %}">
-                <span class="material-symbols-rounded text-base">add</span>
-                Add {{ model_label }}
-            </a>
+                <div>
+                    <h2 class="cl-section-heading">Find a record</h2>
+                    <p class="mt-0.5 text-xs cl-muted">Narrow the collection to the records you need.</p>
+                </div>
+            </div>
+
+            {% if has_search or status_choices %}
+                <form method="get" action="{{ request.path }}" class="flex w-full flex-col gap-2 sm:flex-row xl:max-w-3xl xl:justify-end">
+                    {% if has_search %}
+                        <label class="relative min-w-0 flex-1">
+                            <span class="sr-only">Search {{ model_label_plural|lower }}</span>
+                            <span class="material-symbols-rounded pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-lg text-base-content/35" aria-hidden="true">search</span>
+                            <input type="search" name="q" value="{{ q }}" placeholder="Search {{ model_label_plural|lower }}..."
+                                   class="input input-bordered cl-filter-input w-full rounded-xl pl-10 pr-4 text-sm" />
+                        </label>
+                    {% endif %}
+
+                    {% if status_choices %}
+                        <label class="min-w-0 sm:w-52">
+                            <span class="sr-only">Filter by status</span>
+                            <select name="status" class="select select-bordered cl-filter-input w-full rounded-xl text-sm">
+                                <option value="">All statuses</option>
+                                {% for status_value, status_label in status_choices %}
+                                    <option value="{{ status_value }}" {% if status|stringformat:"s" == status_value|stringformat:"s" %}selected{% endif %}>
+                                        {{ status_label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                    {% endif %}
+
+                    {% if request.GET.product %}<input type="hidden" name="product" value="{{ request.GET.product }}" />{% endif %}
+                    {% if request.GET.order %}<input type="hidden" name="order" value="{{ request.GET.order }}" />{% endif %}
+
+                    <button type="submit" class="btn btn-primary min-h-[2.9rem] rounded-xl px-5 font-bold cl-focus-ring">
+                        <span class="material-symbols-rounded text-lg" aria-hidden="true">search</span>
+                        Apply
+                    </button>
+                    {% if q or status or request.GET.product or request.GET.order %}
+                        <a href="{% url list_url_name %}" class="btn btn-ghost min-h-[2.9rem] rounded-xl px-4 cl-focus-ring">Reset</a>
+                    {% endif %}
+                </form>
+            {% else %}
+                <p class="text-xs font-medium cl-muted">Use the record actions below to inspect or update an entry.</p>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- Collection -->
+    <section class="space-y-4" aria-labelledby="collection-heading">
+        <div class="flex flex-wrap items-end justify-between gap-3 px-1">
+            <div>
+                <p class="cl-kicker">Collection</p>
+                <h2 id="collection-heading" class="mt-1 text-xl font-extrabold tracking-tight">All {{ model_label_plural|lower }}</h2>
+            </div>
+            <p class="text-xs font-medium cl-muted">
+                {% if page_obj.paginator.count %}
+                    Showing <span class="font-bold text-base-content">{{ page_obj.start_index }}–{{ page_obj.end_index }}</span>
+                    of <span class="font-bold text-base-content">{{ page_obj.paginator.count }}</span> records
+                {% else %}
+                    No records to display
+                {% endif %}
+            </p>
+        </div>
+
+        {% if rows %}
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                {% for row in rows %}
+                    {% include "catalog/components/cards/item_card.html" with row=row only %}
+                {% endfor %}
+            </div>
+        {% else %}
+            {% with empty_cta_label="Add "|add:model_label %}
+                {% if q or status or request.GET.product or request.GET.order %}
+                    {% include "catalog/components/empty_state.html" with eyebrow="FILTERED COLLECTION" icon="filter_alt_off" title="No matching records" subtitle="No records match the current filters. Adjust your search or clear the filters to see more results." cta_url=create_url_name cta_label=empty_cta_label secondary_url=list_url_name secondary_label="Clear filters" only %}
+                {% else %}
+                    {% include "catalog/components/empty_state.html" with eyebrow=model_label_plural icon="inventory_2" title="Your collection is empty" subtitle="There are no records here yet. Add your first entry and it will appear in this collection." cta_url=create_url_name cta_label=empty_cta_label only %}
+                {% endif %}
+            {% endwith %}
         {% endif %}
-    </div>
+    </section>
+
+    {% include "catalog/components/pagination.html" with page_obj=page_obj is_paginated=is_paginated only %}
 </div>
-{% endif %}
-{% if is_paginated %}
-    <div class="join mt-10 flex justify-center">
-        {% if page_obj.has_previous %}
-            <a href="?page={{ page_obj.previous_page_number }}"
-               class="join-item btn btn-sm">«</a>
-        {% endif %}
-        <span class="join-item btn btn-sm btn-disabled">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-        {% if page_obj.has_next %}
-            <a href="?page={{ page_obj.next_page_number }}"
-               class="join-item btn btn-sm">»</a>
-        {% endif %}
-    </div>
-{% endif %}
+{% endblock %}
+
+{% block script %}
+    {{ block.super }}
+    <script type="module" src="{% static 'scripts/catalog/catalog.js' %}"></script>
+    <script>
+        document.body.dataset.catPage = "list";
+
+        (() => {
+            const statusFilter = document.querySelector('select[name="status"]');
+            if (statusFilter) {
+                statusFilter.addEventListener("change", () => statusFilter.form?.requestSubmit());
+            }
+        })();
+    </script>
 {% endblock %}

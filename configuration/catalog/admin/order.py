@@ -29,8 +29,8 @@ class OrderAdmin(ModelAdmin):
         "user__email",
         "shipping_address",
         "billing_address",
-        "payment__payment_id",
-        "payment__transaction_id",
+        "payments__payment_id",
+        "payments__transaction_id",
     )
 
     autocomplete_fields = (
@@ -38,11 +38,7 @@ class OrderAdmin(ModelAdmin):
         "off_code",
     )
 
-    list_select_related = (
-        "user",
-        "off_code",
-        "payment",
-    )
+    list_select_related = ("user", "off_code")
 
     list_filter = (
         "status",
@@ -74,6 +70,7 @@ class OrderAdmin(ModelAdmin):
 
     readonly_fields = (
         "order_id",
+        "status",
         "subtotal_amount",
         "coupon_discount_amount",
         "final_amount",
@@ -151,12 +148,11 @@ class OrderAdmin(ModelAdmin):
             .select_related(
                 "user",
                 "off_code",
-                "payment",
             )
-            .prefetch_related("items__product")
+            .prefetch_related("items__product", "payments")
             .annotate(
-                items_total=Count("items"),
-            )
+                items_total=Count("items", distinct=True),
+            ).distinct()
         )
 
     # =====================================================
@@ -219,9 +215,9 @@ class OrderAdmin(ModelAdmin):
 
     @admin.display(description=_("Payment"))
     def payment_column(self, obj):
-        if hasattr(obj, "payment"):
-            return obj.payment.get_status_display()
-        return "No Payment"
+        payments = list(obj.payments.all())
+        payment = max(payments, key=lambda item: (item.attempt_number, item.created), default=None)
+        return payment.get_status_display() if payment else "No Payment"
 
     @admin.display(description=_("Order Items"))
     def items_preview(self, obj):

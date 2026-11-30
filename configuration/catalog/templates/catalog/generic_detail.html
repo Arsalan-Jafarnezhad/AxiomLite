@@ -1,51 +1,575 @@
-{% extends "base.html" %} {% load catalog_extras %} {% block title %}{{
-    model_label }} — {{ object }}{% endblock %} {% block content %}
-    <div class="flex flex-wrap justify-between items-start gap-4 mb-8">
-        <div>
-            <p class="text-primary font-mono text-xs tracking-widest uppercase mb-1">{{ model_label }}</p>
-            <h1 class="text-3xl font-black">{{ object }}</h1>
-        </div>
-        <div class="flex gap-2">
-            {% if update_url %}
-                <a class="btn btn-outline btn-primary btn-sm gap-1"
-                   href="{{ update_url }}">
-                    <i class="material-symbols-rounded text-sm">edit</i>
-                    Edit
-                </a>
-            {% endif %}
-            {% if delete_url %}
-                <a class="btn btn-outline btn-error btn-sm gap-1"
-                   href="{{ delete_url }}">
-                    <i class="material-symbols-rounded text-sm">delete</i>
-                    Delete
-                </a>
-            {% endif %}
-            {% if list_url %}
-                <a class="btn btn-ghost btn-sm gap-1" href="{{ list_url }}">
-                    <i class="material-symbols-rounded text-sm">arrow_back</i>
-                    Back
-                </a>
-            {% elif list_url_name %}
-                <a class="btn btn-ghost btn-sm gap-1" href="{% url list_url_name %}">
-                    <i class="material-symbols-rounded text-sm">arrow_back</i>
-                    Back
-                </a>
-            {% endif %}
-        </div>
-    </div>
-    <div class="card bg-base-100 shadow-sm border border-base-300">
-        <div class="card-body p-0">
-            <table class="table">
-                <tbody>
-                    {% for row in object|model_fields %}
-                        <tr>
-                            <th class="w-56 text-xs uppercase tracking-wider text-base-content/40 font-medium">{{ row.label|capfirst }}</th>
-                            <td>{{ row.value|default:"—" }}</td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
-    {% block extra %}{% endblock %}
+{% extends "base.html" %}
+{% load static %}
+{% load catalog_extras %}
+
+{% block title %}
+    {% if model_label == "Category" %}
+        {{ object.name }} — {{ model_label }}
+    {% elif model_label == "Product Comment" %}
+        Review by {{ object.user }} — {{ model_label }}
+    {% elif model_label == "Discount Code" %}
+        {{ object.code }} — {{ model_label }}
+    {% elif model_label == "Payment" %}
+        Payment {{ object.payment_id }}
+    {% else %}
+        {{ model_label }} — {{ object }}
+    {% endif %}
 {% endblock %}
+
+{% block content %}
+    <div class="cat-detail-page mx-auto w-full max-w-7xl px-4 pb-12 pt-5 sm:px-6 lg:px-8">
+        {% if list_url %}
+            {% include "catalog/components/page_header.html" with variant="toolbar" show_breadcrumb=True parent_label=model_label_plural|default:model_label parent_url=list_url current_label=object only %}
+        {% elif list_url_name %}
+            {% include "catalog/components/page_header.html" with variant="toolbar" show_breadcrumb=True parent_label=model_label_plural|default:model_label parent_url_name=list_url_name current_label=object only %}
+        {% else %}
+            {% include "catalog/components/page_header.html" with variant="toolbar" show_breadcrumb=True parent_label=model_label current_label=object only %}
+        {% endif %}
+
+        <!-- Record hero -->
+        <section class="cat-detail-hero relative mb-7 overflow-hidden rounded-3xl border border-base-300/70 bg-base-100 shadow-sm">
+            <div class="cat-detail-hero-glow pointer-events-none absolute inset-0"></div>
+            <div class="relative flex flex-col gap-6 p-5 sm:p-7 xl:flex-row xl:items-center xl:justify-between xl:p-8">
+                <div class="flex min-w-0 items-start gap-4 sm:gap-5">
+                    <div class="cat-detail-icon flex size-14 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary sm:size-16">
+                        <span class="material-symbols-rounded text-3xl sm:text-4xl">
+                            {% if model_label == "Category" %}category
+                            {% elif model_label == "Product Comment" %}rate_review
+                            {% elif model_label == "Order Item" %}inventory_2
+                            {% elif model_label == "Discount Code" %}sell
+                            {% elif model_label == "Payment" %}payments
+                            {% elif spec_icon %}{{ spec_icon }}
+                            {% else %}dataset{% endif %}
+                        </span>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="mb-2 flex flex-wrap items-center gap-2">
+                            {% include "catalog/components/badge.html" with text=model_label variant="primary" size="sm" appearance="outline" icon="dataset" only %}
+                            {% if object.get_status_display %}
+                                {% include "catalog/components/badge.html" with text=object.get_status_display variant=object.status_class|default:"neutral" size="sm" appearance="soft" dot=True only %}
+                            {% elif model_label == "Discount Code" %}
+                                {% if object.is_valid %}
+                                    {% include "catalog/components/badge.html" with text="Valid" variant="success" size="sm" appearance="soft" dot=True icon="verified" only %}
+                                {% elif object.is_active %}
+                                    {% include "catalog/components/badge.html" with text="Not currently valid" variant="warning" size="sm" appearance="soft" icon="schedule" only %}
+                                {% else %}
+                                    {% include "catalog/components/badge.html" with text="Inactive" variant="error" size="sm" appearance="soft" icon="block" only %}
+                                {% endif %}
+                            {% endif %}
+                        </div>
+
+                        <h1 class="break-words text-2xl font-bold tracking-tight text-base-content sm:text-3xl">
+                            {% if model_label == "Category" %}
+                                {{ object.name }}
+                            {% elif model_label == "Product Comment" %}
+                                Review by {{ object.user }}
+                            {% elif model_label == "Discount Code" %}
+                                <span class="font-mono tracking-wide">{{ object.code }}</span>
+                            {% elif model_label == "Payment" %}
+                                Payment <span class="font-mono">{{ object.payment_id }}</span>
+                            {% else %}
+                                {{ object }}
+                            {% endif %}
+                        </h1>
+
+                        <p class="mt-2 max-w-3xl text-sm leading-6 text-base-content/60 sm:text-base">
+                            {% if model_label == "Category" %}
+                                {{ object.full_path }}
+                            {% elif model_label == "Product Comment" %}
+                                Review for
+                                <a class="font-semibold text-primary hover:underline"
+                                   href="{% url 'catalog:product-detail' slug=object.product.slug %}">{{ object.product.name }}</a>
+                            {% elif model_label == "Order Item" %}
+                                A product line recorded on an order.
+                            {% elif model_label == "Discount Code" %}
+                                {{ object.description|default:"Manage this promotion, its validity window, and redemption limits." }}
+                            {% elif model_label == "Payment" %}
+                                Payment record and gateway information.
+                            {% elif spec_type %}
+                                Hardware specification linked to a catalog product.
+                            {% else %}
+                                Review the record information and its related catalog data.
+                            {% endif %}
+                        </p>
+
+                        {% if model_label == "Product Comment" and object.rating %}
+                            <div class="mt-3 flex items-center gap-2 text-sm">
+                                <span class="flex items-center gap-0.5 text-warning" aria-label="{{ object.rating }} out of 5 stars">
+                                    {% for star in "12345" %}
+                                        <span class="material-symbols-rounded text-lg {% if forloop.counter <= object.rating %}filled{% else %}opacity-25{% endif %}">star</span>
+                                    {% endfor %}
+                                </span>
+                                <span class="font-semibold tabular-nums">{{ object.rating }}/5</span>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="flex shrink-0 flex-wrap items-center gap-2 xl:justify-end">
+                    {% if update_url %}
+                        <a href="{{ update_url }}" class="btn btn-primary btn-sm gap-2 shadow-sm sm:btn-md">
+                            <span class="material-symbols-rounded text-lg">edit</span>
+                            Edit record
+                        </a>
+                    {% endif %}
+                    {% if delete_url %}
+                        <a href="{{ delete_url }}" class="btn btn-outline btn-error btn-sm gap-2 sm:btn-md">
+                            <span class="material-symbols-rounded text-lg">delete</span>
+                            Delete
+                        </a>
+                    {% endif %}
+                    {% if list_url %}
+                        <a href="{{ list_url }}" class="btn btn-ghost btn-sm gap-2 sm:btn-md">
+                            <span class="material-symbols-rounded text-lg">arrow_back</span>
+                            Back to list
+                        </a>
+                    {% elif list_url_name %}
+                        <a href="{% url list_url_name %}" class="btn btn-ghost btn-sm gap-2 sm:btn-md">
+                            <span class="material-symbols-rounded text-lg">arrow_back</span>
+                            Back to list
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Record metadata -->
+            <div class="relative grid grid-cols-1 divide-y divide-base-300/70 border-t border-base-300/70 bg-base-200/35 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                <div class="flex items-center gap-3 px-5 py-3.5 sm:px-7">
+                    <span class="material-symbols-rounded text-xl text-base-content/40">tag</span>
+                    <div class="min-w-0">
+                        <p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-base-content/45">Record identifier</p>
+                        <div class="flex min-w-0 items-center gap-2">
+                            <code class="truncate text-sm font-semibold text-base-content">
+                                {% if object.payment_id %}{{ object.payment_id }}
+                                {% elif object.slug %}{{ object.slug }}
+                                {% else %}#{{ object.pk }}{% endif %}
+                            </code>
+                            <button type="button"
+                                    class="btn btn-ghost btn-xs btn-square shrink-0 text-base-content/45 hover:text-primary"
+                                    data-copy-value="{% if object.payment_id %}{{ object.payment_id }}{% elif object.slug %}{{ object.slug }}{% else %}{{ object.pk }}{% endif %}"
+                                    aria-label="Copy record identifier"
+                                    title="Copy identifier">
+                                <span class="material-symbols-rounded text-base">content_copy</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3 px-5 py-3.5 sm:px-7">
+                    <span class="material-symbols-rounded text-xl text-base-content/40">calendar_today</span>
+                    <div class="min-w-0">
+                        <p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-base-content/45">Created</p>
+                        <p class="truncate text-sm font-semibold text-base-content">
+                            {% if object.created %}{{ object.created|date:"M j, Y · H:i" }}{% else %}Not available{% endif %}
+                        </p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3 px-5 py-3.5 sm:px-7">
+                    <span class="material-symbols-rounded text-xl text-base-content/40">history</span>
+                    <div class="min-w-0">
+                        <p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-base-content/45">Last updated</p>
+                        <p class="truncate text-sm font-semibold text-base-content">
+                            {% if object.modified %}{{ object.modified|date:"M j, Y · H:i" }}{% else %}Not available{% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main record content -->
+        <div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+            <section class="min-w-0 rounded-2xl border border-base-300/70 bg-base-100 shadow-sm">
+                <div class="flex items-center justify-between gap-3 border-b border-base-300/70 px-5 py-4 sm:px-6">
+                    <div class="flex items-center gap-3">
+                        <span class="material-symbols-rounded text-xl text-primary">view_list</span>
+                        <div>
+                            <h2 class="font-semibold text-base-content">Record information</h2>
+                            <p class="mt-0.5 text-xs text-base-content/45">Stored fields and current values</p>
+                        </div>
+                    </div>
+                    {% include "catalog/components/badge.html" with text=object|model_fields|length suffix=" fields" variant="neutral" size="xs" appearance="soft" icon="view_list" only %}
+                </div>
+
+                <div class="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:p-5">
+                    {% for row in object|model_fields %}
+                        {% with value=row.value %}
+                            {% if value is not None and value != "" and value != "None" and row.label != "created" and row.label != "modified" %}
+                                <article class="cat-detail-field group {% if row.label == 'description' or row.label == 'text' or row.label == 'shipping address' or row.label == 'billing address' or row.label == 'gateway response' %}sm:col-span-2{% endif %}">
+                                    <div class="mb-2 flex items-center gap-2">
+                                        <span class="material-symbols-rounded text-base text-base-content/35 transition-colors group-hover:text-primary">
+                                            {% if row.label == "name" or row.label == "code" %}badge
+                                            {% elif row.label == "slug" %}link
+                                            {% elif row.label == "parent" or row.label == "category" %}account_tree
+                                            {% elif row.label == "product" %}inventory_2
+                                            {% elif row.label == "order" %}receipt_long
+                                            {% elif row.label == "user" %}person
+                                            {% elif row.label == "status" or row.label == "is active" %}toggle_on
+                                            {% elif row.label == "created" or row.label == "modified" %}schedule
+                                            {% elif row.label == "description" or row.label == "text" %}notes
+                                            {% elif row.label == "amount" or row.label == "price at order" or row.label == "fixed discount amount" %}payments
+                                            {% elif row.label == "quantity" or row.label == "stock" or row.label == "usages" %}numbers
+                                            {% elif row.label == "image" %}image
+                                            {% elif row.label == "email" %}mail
+                                            {% elif row.label == "user ip address" %}lan
+                                            {% elif row.label == "gateway response" %}code
+                                            {% else %}data_object{% endif %}
+                                        </span>
+                                        <h3 class="text-xs font-semibold uppercase tracking-[0.1em] text-base-content/50">{{ row.label|capfirst }}</h3>
+                                    </div>
+
+                                    {% if row.label == "gateway response" %}
+                                        <details class="cat-detail-raw rounded-xl border border-base-300/70 bg-base-200/35">
+                                            <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-3 text-sm font-medium text-base-content/75">
+                                                <span>View raw gateway response</span>
+                                                <span class="material-symbols-rounded text-lg transition-transform">expand_more</span>
+                                            </summary>
+                                            <pre class="max-h-80 overflow-auto border-t border-base-300/70 p-3.5 text-xs leading-5 text-base-content/70">{{ value }}</pre>
+                                        </details>
+                                    {% elif value == True %}
+                                        <span class="inline-flex items-center gap-2 rounded-lg border border-success/20 bg-success/10 px-3 py-2 text-sm font-semibold text-success">
+                                            <span class="material-symbols-rounded text-base">check_circle</span>
+                                            Yes
+                                        </span>
+                                    {% elif value == False %}
+                                        <span class="inline-flex items-center gap-2 rounded-lg border border-base-300 bg-base-200/70 px-3 py-2 text-sm font-medium text-base-content/55">
+                                            <span class="material-symbols-rounded text-base">remove_circle_outline</span>
+                                            No
+                                        </span>
+                                    {% elif row.label == "status" %}
+                                        <span class="inline-flex max-w-full items-center gap-2 rounded-lg border border-primary/15 bg-primary/5 px-3 py-2 text-sm font-semibold text-primary">
+                                            <span class="size-1.5 shrink-0 rounded-full bg-current"></span>
+                                            <span class="break-words">{{ value }}</span>
+                                        </span>
+                                    {% elif row.label == "created" or row.label == "modified" or row.label == "starts at" or row.label == "ends at" or row.label == "paid at" or row.label == "refunded at" or row.label == "cancelled at" or row.label == "failed at" or row.label == "payment request time" %}
+                                        <p class="break-words text-sm font-medium leading-6 text-base-content">{{ value|date:"M j, Y · H:i" }}</p>
+                                    {% elif row.label == "slug" or row.label == "payment id" or row.label == "transaction id" or row.label == "authority" or row.label == "user ip address" %}
+                                        <p class="break-all rounded-lg bg-base-200/60 px-3 py-2 font-mono text-xs leading-5 text-base-content/80">{{ value }}</p>
+                                    {% elif row.label == "description" or row.label == "text" or row.label == "shipping address" or row.label == "billing address" %}
+                                        <div class="min-h-16 whitespace-pre-line break-words rounded-xl bg-base-200/45 px-3.5 py-3 text-sm leading-6 text-base-content/80">{{ value }}</div>
+                                    {% else %}
+                                        <p class="break-words text-sm font-medium leading-6 text-base-content">{{ value|linebreaksbr }}</p>
+                                    {% endif %}
+                                </article>
+                            {% endif %}
+                        {% endwith %}
+                    {% empty %}
+                        <div class="col-span-full py-12 text-center text-sm text-base-content/45">
+                            No record fields are available.
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <!-- Context panel -->
+            <aside class="space-y-5">
+                {% if model_label == "Discount Code" %}
+                    <section class="rounded-2xl border border-base-300/70 bg-base-100 p-5 shadow-sm">
+                        <div class="mb-4 flex items-center gap-2">
+                            <span class="material-symbols-rounded text-xl text-primary">local_offer</span>
+                            <h2 class="font-semibold">Redemption overview</h2>
+                        </div>
+                        <div class="mb-4 rounded-xl bg-primary/5 p-4">
+                            <p class="text-xs font-medium text-base-content/55">Total redemptions</p>
+                            <p class="mt-1 text-3xl font-bold tabular-nums text-base-content">{{ object.usages }}</p>
+                            <p class="mt-1 text-xs text-base-content/45">
+                                {% if object.usage_limit != None %}Limit: {{ object.usage_limit }} uses{% else %}No global usage limit{% endif %}
+                            </p>
+                        </div>
+                        {% if object.usage_limit != None and object.usage_limit > 0 %}
+                            <div class="mb-2 flex items-center justify-between text-xs text-base-content/55">
+                                <span>Usage progress</span>
+                                <span class="font-semibold tabular-nums">{{ object.usages }} / {{ object.usage_limit }}</span>
+                            </div>
+                            <progress class="progress progress-primary w-full" value="{{ object.usages }}" max="{{ object.usage_limit }}"></progress>
+                        {% endif %}
+                        <div class="mt-4 flex items-center justify-between border-t border-base-300/70 pt-4 text-sm">
+                            <span class="text-base-content/55">Per-user limit</span>
+                            <strong>{{ object.usage_limit_per_user|default_if_none:"Unlimited" }}</strong>
+                        </div>
+                        <div class="mt-3 flex items-center justify-between text-sm">
+                            <span class="text-base-content/55">Total discount given</span>
+                            <strong class="text-base-content">{{ object.total_discount_given }}</strong>
+                        </div>
+                    </section>
+                {% endif %}
+
+                {% if model_label == "Payment" %}
+                    <section class="rounded-2xl border border-base-300/70 bg-base-100 p-5 shadow-sm">
+                        <div class="mb-4 flex items-center gap-2">
+                            <span class="material-symbols-rounded text-xl text-primary">account_balance_wallet</span>
+                            <h2 class="font-semibold">Payment summary</h2>
+                        </div>
+                        <p class="text-xs font-medium uppercase tracking-[0.1em] text-base-content/45">Amount charged</p>
+                        <p class="mt-1 break-words text-2xl font-bold tracking-tight text-base-content">{{ object.amount_display }}</p>
+                        <div class="mt-4 flex items-center justify-between border-t border-base-300/70 pt-4 text-sm">
+                            <span class="text-base-content/55">VAT</span>
+                            <strong>{{ object.vat_amount_display }}</strong>
+                        </div>
+                        <div class="mt-3 flex items-center justify-between text-sm">
+                            <span class="text-base-content/55">Payment method</span>
+                            <strong>{{ object.get_payment_method_display|default:"Not specified" }}</strong>
+                        </div>
+                    </section>
+                {% endif %}
+
+                <section class="rounded-2xl border border-base-300/70 bg-base-100 p-5 shadow-sm">
+                    <div class="mb-4 flex items-center gap-2">
+                        <span class="material-symbols-rounded text-xl text-primary">info</span>
+                        <h2 class="font-semibold">Record timeline</h2>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="flex gap-3">
+                            <span class="material-symbols-rounded mt-0.5 text-lg text-success">add_circle</span>
+                            <div class="min-w-0">
+                                <p class="text-sm font-semibold">Created</p>
+                                <p class="mt-0.5 text-xs leading-5 text-base-content/50">{% if object.created %}{{ object.created|date:"M j, Y · H:i" }}{% else %}Creation time unavailable{% endif %}</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-3">
+                            <span class="material-symbols-rounded mt-0.5 text-lg text-primary">edit_calendar</span>
+                            <div class="min-w-0">
+                                <p class="text-sm font-semibold">Last modified</p>
+                                <p class="mt-0.5 text-xs leading-5 text-base-content/50">{% if object.modified %}{{ object.modified|date:"M j, Y · H:i" }}{% else %}Modification time unavailable{% endif %}</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                {% if model_label == "Category" %}
+                    <section class="rounded-2xl border border-base-300/70 bg-base-100 p-5 shadow-sm">
+                        <div class="mb-3 flex items-center gap-2">
+                            <span class="material-symbols-rounded text-xl text-primary">account_tree</span>
+                            <h2 class="font-semibold">Category structure</h2>
+                        </div>
+                        <p class="text-xs font-medium uppercase tracking-[0.1em] text-base-content/45">Full path</p>
+                        <p class="mt-2 break-words text-sm font-medium leading-6">{{ object.full_path }}</p>
+                        {% if object.parent %}
+                            <a href="{% url 'catalog:category-detail' slug=object.parent.slug %}"
+                               class="btn btn-ghost btn-sm mt-3 -ml-2 gap-2 text-primary">
+                                <span class="material-symbols-rounded text-base">open_in_new</span>
+                                Open parent category
+                            </a>
+                        {% else %}
+                            <p class="mt-3 text-xs text-base-content/45">This is a top-level category.</p>
+                        {% endif %}
+                    </section>
+                {% endif %}
+            </aside>
+        </div>
+
+        <!-- Related records -->
+        {% if model_label == "Category" %}
+            <section class="mt-7 rounded-2xl border border-base-300/70 bg-base-100 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-base-300/70 px-5 py-4 sm:px-6">
+                    <div class="flex items-center gap-3">
+                        <span class="material-symbols-rounded text-xl text-primary">inventory_2</span>
+                        <div>
+                            <h2 class="font-semibold">Products in this category</h2>
+                            <p class="mt-0.5 text-xs text-base-content/45">Products currently assigned to this category</p>
+                        </div>
+                    </div>
+                    {% include "catalog/components/badge.html" with text=products|length suffix=" shown" variant="neutral" size="sm" appearance="soft" only %}
+                </div>
+                {% if products %}
+                    <div class="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3">
+                        {% for product in products %}
+                            <a href="{% url 'catalog:product-detail' slug=product.slug %}"
+                               class="group flex min-w-0 items-center gap-3 rounded-xl border border-base-300/70 p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:bg-primary/5 hover:shadow-sm">
+                                <div class="size-14 shrink-0 overflow-hidden rounded-lg bg-base-200">
+                                    {% if product.image %}
+                                        <img src="{{ product.image.url }}" alt="{{ product.name }}" class="size-full object-cover" loading="lazy">
+                                    {% else %}
+                                        <div class="flex size-full items-center justify-center text-base-content/30">
+                                            <span class="material-symbols-rounded text-2xl">image</span>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <p class="truncate text-sm font-semibold text-base-content transition-colors group-hover:text-primary">{{ product.name }}</p>
+                                    <p class="mt-1 truncate text-xs text-base-content/50">{{ product.final_price|default:product.price }}</p>
+                                </div>
+                                <span class="material-symbols-rounded text-lg text-base-content/30 transition-transform group-hover:translate-x-0.5 group-hover:text-primary">arrow_outward</span>
+                            </a>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    {% include "catalog/components/empty_state.html" with
+                        size="compact"
+                        eyebrow="CATEGORY PRODUCTS"
+                        icon="inventory_2"
+                        title="No products assigned yet"
+                        subtitle="Products added to this category will appear here."
+                        only
+                    %}
+                {% endif %}
+            </section>
+        {% elif spec_type and object.product %}
+            <section class="mt-7 rounded-2xl border border-base-300/70 bg-base-100 p-5 shadow-sm sm:p-6">
+                <div class="mb-4 flex items-center gap-2">
+                    <span class="material-symbols-rounded text-xl text-primary">inventory_2</span>
+                    <h2 class="font-semibold">Linked product</h2>
+                </div>
+                <a href="{% url 'catalog:product-detail' slug=object.product.slug %}"
+                   class="group flex items-center gap-4 rounded-xl border border-base-300/70 p-3 transition-colors hover:border-primary/35 hover:bg-primary/5 sm:p-4">
+                    <div class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                        <span class="material-symbols-rounded text-2xl">inventory_2</span>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="font-semibold text-base-content group-hover:text-primary">{{ object.product.name }}</p>
+                        <p class="mt-1 truncate text-xs text-base-content/50">{{ object.product.category|default:"Uncategorized" }}</p>
+                    </div>
+                    <span class="material-symbols-rounded text-xl text-base-content/35 group-hover:text-primary">arrow_outward</span>
+                </a>
+            </section>
+        {% elif model_label == "Product Comment" %}
+            <section class="mt-7 rounded-2xl border border-base-300/70 bg-base-100 p-5 shadow-sm sm:p-6">
+                <div class="mb-4 flex items-center gap-2">
+                    <span class="material-symbols-rounded text-xl text-primary">inventory_2</span>
+                    <h2 class="font-semibold">Reviewed product</h2>
+                </div>
+                <a href="{% url 'catalog:product-detail' slug=object.product.slug %}"
+                   class="group flex items-center gap-4 rounded-xl border border-base-300/70 p-3 transition-colors hover:border-primary/35 hover:bg-primary/5 sm:p-4">
+                    <div class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                        <span class="material-symbols-rounded text-2xl">inventory_2</span>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="font-semibold text-base-content group-hover:text-primary">{{ object.product.name }}</p>
+                        <p class="mt-1 text-xs text-base-content/50">{{ object.product.category|default:"Uncategorized" }}</p>
+                    </div>
+                    <span class="material-symbols-rounded text-xl text-base-content/35 group-hover:text-primary">arrow_outward</span>
+                </a>
+            </section>
+        {% elif model_label == "Order Item" %}
+            <section class="mt-7 rounded-2xl border border-base-300/70 bg-base-100 p-5 shadow-sm sm:p-6">
+                <div class="mb-4 flex items-center gap-2">
+                    <span class="material-symbols-rounded text-xl text-primary">link</span>
+                    <h2 class="font-semibold">Related records</h2>
+                </div>
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <a href="{% url 'catalog:order-detail' order_id=object.order.order_id %}"
+                       class="group flex items-center gap-3 rounded-xl border border-base-300/70 p-4 transition-colors hover:border-primary/35 hover:bg-primary/5">
+                        <span class="material-symbols-rounded flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-xl text-primary">receipt_long</span>
+                        <span class="min-w-0 flex-1">
+                            <span class="block text-xs text-base-content/45">Order</span>
+                            <span class="mt-1 block truncate text-sm font-semibold group-hover:text-primary">{{ object.order.order_id }}</span>
+                        </span>
+                        <span class="material-symbols-rounded text-base-content/35 group-hover:text-primary">arrow_outward</span>
+                    </a>
+                    {% if object.product %}
+                        <a href="{% url 'catalog:product-detail' slug=object.product.slug %}"
+                           class="group flex items-center gap-3 rounded-xl border border-base-300/70 p-4 transition-colors hover:border-primary/35 hover:bg-primary/5">
+                            <span class="material-symbols-rounded flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-xl text-primary">inventory_2</span>
+                            <span class="min-w-0 flex-1">
+                                <span class="block text-xs text-base-content/45">Product</span>
+                                <span class="mt-1 block truncate text-sm font-semibold group-hover:text-primary">{{ object.product.name }}</span>
+                            </span>
+                            <span class="material-symbols-rounded text-base-content/35 group-hover:text-primary">arrow_outward</span>
+                        </a>
+                    {% endif %}
+                </div>
+            </section>
+        {% elif model_label == "Payment" %}
+            <section class="mt-7 rounded-2xl border border-base-300/70 bg-base-100 p-5 shadow-sm sm:p-6">
+                <div class="mb-4 flex items-center gap-2">
+                    <span class="material-symbols-rounded text-xl text-primary">receipt_long</span>
+                    <h2 class="font-semibold">Associated order</h2>
+                </div>
+                <a href="{% url 'catalog:order-detail' order_id=object.order.order_id %}"
+                   class="group flex items-center gap-3 rounded-xl border border-base-300/70 p-4 transition-colors hover:border-primary/35 hover:bg-primary/5">
+                    <span class="material-symbols-rounded flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-xl text-primary">receipt_long</span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-xs text-base-content/45">Order reference</span>
+                        <span class="mt-1 block truncate text-sm font-semibold group-hover:text-primary">{{ object.order.order_id }}</span>
+                    </span>
+                    <span class="material-symbols-rounded text-base-content/35 group-hover:text-primary">arrow_outward</span>
+                </a>
+            </section>
+        {% endif %}
+    </div>
+
+    <style>
+        .cat-detail-hero-glow {
+            background:
+                radial-gradient(ellipse at 88% 0%, color-mix(in srgb, var(--color-primary) 11%, transparent), transparent 42%),
+                radial-gradient(ellipse at 0% 100%, color-mix(in srgb, var(--color-secondary) 7%, transparent), transparent 38%);
+        }
+
+        .cat-detail-page .material-symbols-rounded.filled {
+            font-variation-settings: 'FILL' 1;
+        }
+
+        .cat-detail-icon {
+            box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 13%, transparent);
+        }
+
+        .cat-detail-field {
+            min-width: 0;
+            border: 1px solid color-mix(in srgb, var(--color-base-300) 72%, transparent);
+            border-radius: 0.9rem;
+            background: color-mix(in srgb, var(--color-base-200) 22%, transparent);
+            padding: 0.9rem 1rem;
+            transition: border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
+            animation: cat-detail-enter 380ms both;
+        }
+
+        .cat-detail-field:hover {
+            border-color: color-mix(in srgb, var(--color-primary) 30%, transparent);
+            background: color-mix(in srgb, var(--color-base-200) 46%, transparent);
+            transform: translateY(-1px);
+        }
+
+        .cat-detail-field:nth-child(2n) { animation-delay: 35ms; }
+        .cat-detail-field:nth-child(3n) { animation-delay: 70ms; }
+        .cat-detail-field:nth-child(4n) { animation-delay: 105ms; }
+
+        .cat-detail-raw[open] summary .material-symbols-rounded {
+            transform: rotate(180deg);
+        }
+
+        @keyframes cat-detail-enter {
+            from { opacity: 0; translate: 0 7px; }
+            to { opacity: 1; translate: 0 0; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .cat-detail-field,
+            .cat-detail-field:hover {
+                animation: none;
+                transition: none;
+                transform: none;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block script %}
+    {{ block.super }}
+    <script type="module" src="{% static 'scripts/catalog/catalog.js' %}"></script>
+    <script>
+        document.body.dataset.catPage = "detail";
+
+        document.addEventListener("click", async (event) => {
+            const button = event.target.closest("[data-copy-value]");
+            if (!button) return;
+
+            const value = button.dataset.copyValue;
+            if (!value) return;
+
+            try {
+                await navigator.clipboard.writeText(value);
+                const icon = button.querySelector(".material-symbols-rounded");
+                if (icon) {
+                    const previousIcon = icon.textContent;
+                    icon.textContent = "check";
+                    button.classList.add("text-success");
+                    window.setTimeout(() => {
+                        icon.textContent = previousIcon;
+                        button.classList.remove("text-success");
+                    }, 1400);
+                }
+            } catch (error) {
+                console.warn("Could not copy the record identifier.", error);
+            }
+        });
+    </script>
+{% endblock %}
+

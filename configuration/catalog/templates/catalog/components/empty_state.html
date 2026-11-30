@@ -1,0 +1,67 @@
+<section
+    {% if state_id %}id="{{ state_id }}"{% endif %}
+    class="catalog-empty-state relative isolate overflow-hidden rounded-[1.75rem] border border-base-300/70 bg-base-100 px-5 py-12 text-center shadow-sm shadow-base-content/[0.025] sm:px-8 sm:py-14 {% if size == 'compact' %}rounded-xl border-0 bg-transparent px-3 py-8 shadow-none sm:py-9{% endif %}"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+>
+    <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-36 bg-gradient-to-b from-primary/[0.075] via-primary/[0.025] to-transparent {% if size == 'compact' %}h-24{% endif %}" aria-hidden="true"></div>
+    <div class="pointer-events-none absolute -right-12 -top-16 -z-10 size-48 rounded-full bg-primary/[0.035] blur-3xl" aria-hidden="true"></div>
+    <div class="mx-auto flex max-w-xl flex-col items-center">
+        <span class="grid size-16 place-items-center rounded-[1.35rem] border border-primary/10 bg-gradient-to-br from-primary/[0.14] to-primary/[0.055] text-primary shadow-inner shadow-primary/[0.06] {% if size == 'compact' %}size-12 rounded-2xl{% endif %}">
+            <span class="material-symbols-rounded text-[2rem] leading-none {% if size == 'compact' %}text-2xl{% endif %}" aria-hidden="true">{{ icon|default:"inbox" }}</span>
+        </span>
+
+        {% if eyebrow %}
+            <p class="mt-5 text-[.65rem] font-extrabold uppercase tracking-[.17em] text-primary/70 {% if size == 'compact' %}mt-3{% endif %}">{{ eyebrow }}</p>
+        {% endif %}
+
+        <h2 class="{% if eyebrow %}mt-2{% else %}mt-5{% endif %} text-lg font-black tracking-tight text-base-content sm:text-xl {% if size == 'compact' %}text-base sm:text-lg{% endif %}">
+            {{ title|default:"Nothing to display yet" }}
+        </h2>
+
+        {% if subtitle %}
+            <p class="mx-auto mt-2 max-w-lg text-sm leading-6 text-base-content/55 {% if size == 'compact' %}mt-1.5 text-xs leading-5{% endif %}">{{ subtitle }}</p>
+        {% endif %}
+
+        {% if action_label or cta_label and cta_href or cta_label and cta_url or secondary_label and secondary_href or secondary_label and secondary_url %}
+            <div class="mt-6 flex flex-wrap items-center justify-center gap-2.5 {% if size == 'compact' %}mt-4 gap-2{% endif %}">
+                {% if cta_label %}
+                    {% if cta_href %}
+                        <a href="{{ cta_href }}" class="btn btn-primary min-h-11 rounded-xl px-5 text-sm font-extrabold shadow-sm shadow-primary/15 transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {% if size == 'compact' %}btn-sm min-h-9 px-3.5 text-xs{% endif %}">
+                            <span class="material-symbols-rounded text-lg" aria-hidden="true">{{ cta_icon|default:"add" }}</span>
+                            {{ cta_label }}
+                        </a>
+                    {% elif cta_url %}
+                        <a href="{% url cta_url %}" class="btn btn-primary min-h-11 rounded-xl px-5 text-sm font-extrabold shadow-sm shadow-primary/15 transition-transform duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {% if size == 'compact' %}btn-sm min-h-9 px-3.5 text-xs{% endif %}">
+                            <span class="material-symbols-rounded text-lg" aria-hidden="true">{{ cta_icon|default:"add" }}</span>
+                            {{ cta_label }}
+                        </a>
+                    {% endif %}
+                {% endif %}
+
+                {% if secondary_label %}
+                    {% if secondary_href %}
+                        <a href="{{ secondary_href }}" class="btn btn-ghost min-h-11 rounded-xl px-4 text-sm font-bold text-base-content/65 transition-colors hover:bg-base-200 hover:text-base-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {% if size == 'compact' %}btn-sm min-h-9 px-3 text-xs{% endif %}">{{ secondary_label }}</a>
+                    {% elif secondary_url %}
+                        <a href="{% url secondary_url %}" class="btn btn-ghost min-h-11 rounded-xl px-4 text-sm font-bold text-base-content/65 transition-colors hover:bg-base-200 hover:text-base-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {% if size == 'compact' %}btn-sm min-h-9 px-3 text-xs{% endif %}">{{ secondary_label }}</a>
+                    {% endif %}
+                {% endif %}
+
+                {% if action_label %}
+                    <button {% if action_id %}id="{{ action_id }}"{% endif %} type="button" class="btn btn-ghost min-h-11 rounded-xl px-4 text-sm font-bold text-base-content/65 transition-colors hover:bg-base-200 hover:text-base-content focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {% if size == 'compact' %}btn-sm min-h-9 px-3 text-xs{% endif %}">
+                        {% if action_icon %}<span class="material-symbols-rounded text-lg" aria-hidden="true">{{ action_icon }}</span>{% endif %}
+                        {{ action_label }}
+                    </button>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        {% if note %}
+            <p class="mt-5 flex items-center justify-center gap-1.5 text-[.7rem] font-medium text-base-content/40 {% if size == 'compact' %}mt-3 text-[.65rem]{% endif %}">
+                <span class="material-symbols-rounded text-sm" aria-hidden="true">info</span>
+                {{ note }}
+            </p>
+        {% endif %}
+    </div>
+</section>

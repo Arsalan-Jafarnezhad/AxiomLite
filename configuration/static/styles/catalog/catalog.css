@@ -1,0 +1,13 @@
+/* ==========================================================================
+   Catalog App — Main Stylesheet Entry
+   Imports all catalog custom CSS layers.
+   Order: vars -> components -> pages.
+   ========================================================================== */
+
+@import "./catalog-vars.css";
+@import "./components/card.css";
+@import "./pages/list.css";
+@import "./pages/detail.css";
+@import "./pages/form.css";
+@import "./pages/delete.css";
+@import "./pages/spec.css";

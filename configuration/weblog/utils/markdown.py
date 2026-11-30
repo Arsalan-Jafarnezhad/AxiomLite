@@ -19,7 +19,7 @@ markdown = (
     MarkdownIt(
         "commonmark",
         {
-            "html": True,
+            "html": False,
             "breaks": True,
             "linkify": True,
             "typographer": True,

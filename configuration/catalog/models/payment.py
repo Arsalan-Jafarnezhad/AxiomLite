@@ -1,15 +1,12 @@
 """
 catalog/models/payment.py
 
-Payment model — tracks a single payment attempt per Order.
+Payment model — tracks an individual payment attempt for an Order.
 
-Currency routing
+Payment attempts
 ────────────────
-``Payment.get_payment_route()`` returns a :class:`~catalog.payment_gateway.PaymentRoute`
-that tells the view whether to redirect to:
-
-    - Zarinpal (IRR / IRR orders)
-    - ``catalog/templates/catalog/payment_internal.html`` (all other currencies)
+Each row represents one immutable payment attempt. An Order may have multiple
+attempts, allowing safe retries without overwriting previous gateway data.
 
 Third-party deps used
 ─────────────────────
@@ -41,20 +38,21 @@ from catalog.utils.payment_gateway import PaymentRoute, resolve_payment_route
 
 class Payment(LifecycleModel, SoftDeletableModel, TimeStampedModel):
     """
-    Records one payment attempt for an Order.
+    Records one independent payment attempt for an Order.
 
-    One Order → One Payment (``OneToOneField``).
-    Multiple *attempts* are represented by updating status + timestamps on
-    the same Payment row rather than creating new rows — keeps the model
-    simple and avoids orphaned payment records.
+    An order can have multiple attempts, preserving failed/cancelled attempts
+    without overwriting their gateway references or audit information.
     """
 
     class Status(models.IntegerChoices):
-        PENDING   = 0, _("Pending")
-        SUCCESS   = 1, _("Success")
-        FAILED    = 2, _("Failed")
-        REFUNDED  = 3, _("Refunded")
-        CANCELLED = 4, _("Cancelled")
+        PENDING    = 0, _("Pending")
+        SUCCESS    = 1, _("Success")
+        FAILED     = 2, _("Failed")
+        REFUNDED   = 3, _("Refunded")
+        CANCELLED  = 4, _("Cancelled")
+        INITIATING = 5, _("Initiating")
+        UNKNOWN    = 6, _("Outcome Unknown")
+        EXPIRED    = 7, _("Expired")
 
     class PaymentMethod(models.TextChoices):
         ZARINPAL         = "ZARINPAL",         _("ZarinPal")
@@ -63,10 +61,10 @@ class Payment(LifecycleModel, SoftDeletableModel, TimeStampedModel):
         CASH_ON_DELIVERY = "CASH_ON_DELIVERY", _("Cash on Delivery")
 
     # ── Relations ─────────────────────────────────────────────────────────────
-    order = models.OneToOneField(
+    order = models.ForeignKey(
         "catalog.Order",
-        on_delete=models.CASCADE,
-        related_name="payment",
+        on_delete=models.PROTECT,
+        related_name="payments",
     )
 
     # ── Core ─────────────────────────────────────────────────────────────────
@@ -90,7 +88,7 @@ class Payment(LifecycleModel, SoftDeletableModel, TimeStampedModel):
     value_added_tax = models.DecimalField(
         max_digits=5,
         decimal_places=2,
-        default=Decimal("10"),
+        default=Decimal("0"),
         validators=[MinValueValidator(Decimal("0"))],
         help_text=_("VAT percentage (e.g. 10 for 10%)."),
     )
@@ -111,16 +109,26 @@ class Payment(LifecycleModel, SoftDeletableModel, TimeStampedModel):
     transaction_id = models.CharField(
         max_length=100,
         blank=True,
+        null=True,
         unique=True,
         help_text=_("Gateway-assigned transaction ID."),
     )
     authority = models.CharField(
         max_length=100,
         blank=True,
+        null=True,
         unique=True,
         db_index=True,
         help_text=_("Zarinpal authority token."),
     )
+
+    attempt_number = models.PositiveSmallIntegerField(default=1)
+    expires_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    failure_reason = models.TextField(blank=True)
+    gateway_error_code = models.CharField(max_length=50, blank=True)
+    gateway_error_message = models.TextField(blank=True)
+    verification_attempted_at = models.DateTimeField(null=True, blank=True)
+    verified_at = models.DateTimeField(null=True, blank=True)
 
     # ── Network context ───────────────────────────────────────────────────────
     user_ip_address = models.GenericIPAddressField(
@@ -141,13 +149,20 @@ class Payment(LifecycleModel, SoftDeletableModel, TimeStampedModel):
     cancelled_at         = models.DateTimeField(null=True, blank=True)
     failed_at            = models.DateTimeField(null=True, blank=True)
 
-    class Meta:
-        verbose_name        = _("Payment")
-        verbose_name_plural = _("Payments")
-        ordering            = ["-created"]
-
     def __str__(self) -> str:
         return f"Payment {self.payment_id} — {self.get_status_display()}"
+
+    class Meta:
+        verbose_name = _("Payment")
+        verbose_name_plural = _("Payments")
+        ordering = ["-created"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=("order", "attempt_number"),
+                name="catalog_unique_payment_attempt_number",
+            ),
+        ]
+        indexes = [models.Index(fields=("status", "expires_at"), name="catalog_pay_st_exp_idx")]
 
     # ── Lifecycle hooks ───────────────────────────────────────────────────────
 
@@ -168,14 +183,8 @@ class Payment(LifecycleModel, SoftDeletableModel, TimeStampedModel):
         Returns a :class:`~catalog.payment_gateway.PaymentRoute` describing
         where the user should be directed to complete payment.
 
-        Usage in a view::
-
-            route = payment.get_payment_route()
-            if route.use_zarinpal:
-                result = payment_request(amount, description, callback, request)
-                return redirect(result["redirect_url"])
-            else:
-                return redirect(route.redirect_url)
+        New checkout code should use ``PaymentService`` directly. This helper
+        remains for integrations that need to inspect the selected gateway.
         """
         currency = str(self.amount.currency)
         return resolve_payment_route(currency, self.payment_id)
@@ -188,9 +197,13 @@ class Payment(LifecycleModel, SoftDeletableModel, TimeStampedModel):
 
     @property
     def vat_amount(self) -> Money:
-        vat = (self.amount.amount * self.value_added_tax / Decimal("100")).quantize(
-            Decimal("0.01")
-        )
+        # ``amount`` is the gross amount charged (base + tax), matching the
+        # exact value submitted to the gateway. Extract the inclusive VAT.
+        rate = self.value_added_tax
+        denominator = Decimal("100") + rate
+        vat = Decimal("0") if denominator <= 0 else (
+            self.amount.amount * rate / denominator
+        ).quantize(Decimal("0.01"))
         return Money(vat, self.amount.currency)
 
     @property
@@ -199,9 +212,16 @@ class Payment(LifecycleModel, SoftDeletableModel, TimeStampedModel):
 
     @property
     def status_class(self) -> str:
-        return {0: "warning", 1: "success", 2: "error", 3: "warning", 4: "error"}.get(
-            self.status, "warning"
-        )
+        return {
+            self.Status.PENDING: "warning",
+            self.Status.SUCCESS: "success",
+            self.Status.FAILED: "error",
+            self.Status.REFUNDED: "warning",
+            self.Status.CANCELLED: "error",
+            self.Status.INITIATING: "info",
+            self.Status.UNKNOWN: "warning",
+            self.Status.EXPIRED: "neutral",
+        }.get(self.status, "warning")
 
     @property
     def status_date(self):
@@ -212,6 +232,9 @@ class Payment(LifecycleModel, SoftDeletableModel, TimeStampedModel):
             self.Status.FAILED:    self.failed_at,
             self.Status.REFUNDED:  self.refunded_at,
             self.Status.CANCELLED: self.cancelled_at,
+            self.Status.EXPIRED: self.expires_at,
+            self.Status.INITIATING: self.payment_request_time,
+            self.Status.UNKNOWN: self.verification_attempted_at or self.payment_request_time,
         }.get(self.status)
 
     @property
@@ -226,4 +249,4 @@ class Payment(LifecycleModel, SoftDeletableModel, TimeStampedModel):
     @property
     def is_iranian_currency(self) -> bool:
         """Convenience flag — ``True`` when this payment will go to Zarinpal."""
-        return str(self.amount.currency) in {"IRR", "IRR"}
+        return str(self.amount.currency) in {"IRR", "IRT"}

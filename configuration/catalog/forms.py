@@ -78,10 +78,7 @@ class ProductCommentForm(BootstrapModelForm):
 class OrderForm(BootstrapModelForm):
     class Meta:
         model = Order
-        fields = [
-            "user", "status", "currency", "shipping_address",
-            "billing_address", "off_code",
-        ]
+        fields = ["user", "shipping_address", "billing_address"]
 
 
 class OrderItemForm(BootstrapModelForm):
@@ -127,10 +124,9 @@ class OffCodeForm(BootstrapModelForm):
 class PaymentForm(BootstrapModelForm):
     class Meta:
         model = Payment
-        fields = [
-            "order", "description", "status", "amount", "value_added_tax",
-            "payment_method", "transaction_id", "authority", "user_ip_address",
-        ]
+        # Payment state, amount, gateway identifiers and timestamps are owned
+        # by the payment service; staff cannot edit them through this form.
+        fields = ["description"]
 
 
 # ── Specs ─────────────────────────────────────────────────────────────────────

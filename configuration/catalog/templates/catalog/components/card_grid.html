@@ -1,0 +1,11 @@
+{# Catalog — Card Grid component #}
+{# Usage: {% include "catalog/components/card_grid.html" with rows=rows card_template="catalog/components/cards/product_card.html" %} #}
+{% if rows %}
+    <div class="cat-list-grid">
+        {% for row in rows %}
+            {% include card_template with row=row only %}
+        {% endfor %}
+    </div>
+{% else %}
+    {% include "catalog/components/empty_state.html" with eyebrow="COLLECTION EMPTY" icon="inventory_2" title="No items found" subtitle="There are no records to display yet. Add an item to get this collection started." cta_url=create_url_name cta_label="Add item" only %}
+{% endif %}

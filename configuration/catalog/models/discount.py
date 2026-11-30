@@ -200,12 +200,21 @@ class OffCode(LifecycleModel, SoftDeletableModel, TimeStampedModel):
     @property
     def total_discount_given(self) -> Decimal:
         """Sum of ``coupon_discount_amount`` across all orders using this code."""
-        from ..catalog.models.order import Order  # late import — avoids circular dependency
+        from .order import Order  # late import — avoids circular dependency
 
-        result = Order.objects.filter(off_code=self).aggregate(
-            total=models.Sum("coupon_discount_amount")
-        )["total"]
-        return result if result is not None else Decimal("0")
+        result = Order.objects.filter(
+            off_code=self,
+            status__in=(
+                Order.Status.PENDING_PAYMENT,
+                Order.Status.PAID,
+                Order.Status.PROCESSING,
+                Order.Status.SHIPPED,
+                Order.Status.DELIVERED,
+            ),
+        ).aggregate(total=models.Sum("coupon_discount_amount"))["total"]
+        if result is None:
+            return Decimal("0")
+        return Decimal(str(result.amount if hasattr(result, "amount") else result))
 
     # ── Validity ──────────────────────────────────────────────────────────────
 

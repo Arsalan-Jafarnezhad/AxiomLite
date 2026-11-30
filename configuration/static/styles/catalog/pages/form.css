@@ -1,0 +1,29 @@
+/* ==========================================================================
+   Catalog App — Form Page Styles
+   ========================================================================== */
+
+.cat-page-form .cat-form-card {
+    max-width: 48rem;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.cat-page-form .cat-form-header {
+    margin-bottom: 2rem;
+}
+
+.cat-page-form .cat-form-kicker {
+    color: var(--cat-color-primary);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 0.5rem;
+}
+
+.cat-page-form .cat-form-title {
+    font-size: 1.875rem;
+    font-weight: 900;
+    letter-spacing: -0.025em;
+    color: var(--cat-color-base-content);
+}

@@ -1,6 +1,36 @@
 from django import template
 
+from catalog.utils.formatting import (
+    format_money as _format_money,
+    format_price as _format_price,
+    get_polarity_color_class,
+)
+
 register = template.Library()
+
+
+@register.filter
+def format_money(amount):
+    """Format a Money instance or numeric amount using catalog.utils.format_money."""
+    try:
+        return _format_money(amount)
+    except Exception:
+        return str(amount)
+
+
+@register.filter
+def format_price(amount, currency="IRT"):
+    """Format a raw number as a price string."""
+    try:
+        return _format_price(amount, currency)
+    except Exception:
+        return str(amount)
+
+
+@register.filter
+def polarity_color(polarity):
+    """Map a 0–100 polarity score to a CSS severity token."""
+    return get_polarity_color_class(polarity)
 
 
 @register.filter
@@ -19,7 +49,7 @@ def model_fields(obj):
     for field in obj._meta.get_fields():
         if not getattr(field, "concrete", False):
             continue
-        if field.many_to_many:
+        if field.many_to_many or field.name == "checkout_token":
             continue
         try:
             value = getattr(obj, field.name)

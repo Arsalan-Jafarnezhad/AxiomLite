@@ -33,12 +33,14 @@ Design choices
 from __future__ import annotations
 
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.db import transaction
+from django.db.models import Count, Sum
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
+from django.utils.timezone import now
 from django.views.generic import (
-    ListView, DetailView, CreateView, UpdateView, DeleteView, View,
+    ListView, DetailView, CreateView, UpdateView, DeleteView, View, TemplateView,
 )
 
 from catalog.models.catalog import Category, Product, ProductComment
@@ -54,6 +56,73 @@ from catalog.forms import (
     PaymentForm,
     RAMForm, CPUForm, GPUForm, HardDriveForm, MouseForm, KeyboardForm,
 )
+
+
+# ── Generic mixins ─────────────────────────────────────────────────────────────
+
+
+class CatalogIndexView(LoginRequiredMixin, TemplateView):
+    """
+    Catalog dashboard — overview stats + recent activity across the app.
+    """
+    template_name = "catalog/index.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+
+        from catalog.models.catalog import Category, Product, ProductComment
+        from catalog.models.order import Order, OrderItem
+        from catalog.models.payment import Payment
+        from catalog.models.discount import OffCode
+
+        # ── Overview stats ──
+        ctx["total_products"] = Product.objects.count()
+        ctx["total_categories"] = Category.objects.count()
+        ctx["total_orders"] = Order.objects.count()
+        ctx["total_payments"] = Payment.objects.count()
+        ctx["total_discounts"] = OffCode.objects.count()
+        ctx["total_comments"] = ProductComment.objects.count()
+
+        # Low stock items
+        ctx["low_stock"] = (
+            Product.objects.filter(stock__lte=5, stock__gt=0)
+            .select_related("category")
+            .order_by("stock")[:10]
+        )
+
+        # Out of stock items
+        ctx["out_of_stock"] = (
+            Product.objects.filter(stock=0, status=Product.Status.ENABLED)
+            .select_related("category")[:10]
+        )
+
+        # Recent products
+        ctx["recent_products"] = (
+            Product.objects.select_related("category", "user")
+            .order_by("-created")[:8]
+        )
+
+        # Recent orders
+        ctx["recent_orders"] = (
+            Order.objects.select_related("user", "off_code")
+            .order_by("-created")[:8]
+        )
+
+        # Revenue (successful payments)
+        revenue = (
+            Payment.objects.filter(status=Payment.Status.SUCCESS)
+            .aggregate(total=Sum("amount"))["total"]
+        )
+        ctx["total_revenue"] = revenue
+
+        # Orders by status
+        ctx["orders_by_status"] = (
+            Order.objects.values("status")
+            .annotate(cnt=Count("id"))
+            .order_by("status")
+        )
+
+        return ctx
 
 
 # ── Generic mixins ─────────────────────────────────────────────────────────────
@@ -108,7 +177,10 @@ class GenericListView(GenericCRUDMixin, ListView):
                 "obj": obj,
                 "detail_url": reverse_lazy(self.detail_url_name, kwargs={lookup: lookup_value}),
                 "update_url": reverse_lazy(self.update_url_name, kwargs={lookup: lookup_value}),
-                "delete_url": reverse_lazy(self.delete_url_name, kwargs={lookup: lookup_value}),
+                "delete_url": (
+                    reverse_lazy(self.delete_url_name, kwargs={lookup: lookup_value})
+                    if self.delete_url_name else None
+                ),
             })
         ctx["rows"] = rows
         return ctx
@@ -244,6 +316,7 @@ class ProductListView(GenericListView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["status_choices"] = Product.Status.choices
+        ctx["has_search"] = True
         ctx["q"] = self.request.GET.get("q", "")
         ctx["status"] = self.request.GET.get("status", "")
         return ctx
@@ -376,7 +449,7 @@ class OrderListView(GenericListView):
     create_url_name = "catalog:order-create"
     detail_url_name = "catalog:order-detail"
     update_url_name = "catalog:order-update"
-    delete_url_name = "catalog:order-delete"
+    delete_url_name = ""
     lookup_kwarg = "order_id"
 
     def get_queryset(self):
@@ -400,7 +473,7 @@ class OrderDetailView(GenericDetailView):
     create_url_name = "catalog:order-create"
     detail_url_name = "catalog:order-detail"
     update_url_name = "catalog:order-update"
-    delete_url_name = "catalog:order-delete"
+    delete_url_name = ""
     lookup_kwarg = "order_id"
     slug_field = "order_id"
     slug_url_kwarg = "order_id"
@@ -408,11 +481,11 @@ class OrderDetailView(GenericDetailView):
 
     # Which "mark as ..." buttons make sense from the order's current status.
     NEXT_TRANSITIONS = {
-        Order.Status.PENDING_PAYMENT: [("paid", "Paid"), ("cancelled", "Cancelled")],
-        Order.Status.PAID: [("processing", "Processing"), ("shipped", "Shipped"), ("cancelled", "Cancelled")],
-        Order.Status.PROCESSING: [("shipped", "Shipped"), ("cancelled", "Cancelled")],
-        Order.Status.SHIPPED: [("delivered", "Delivered"), ("refunded", "Refunded")],
-        Order.Status.DELIVERED: [("refunded", "Refunded")],
+        Order.Status.PENDING_PAYMENT: [("cancelled", "Cancelled")],
+        Order.Status.PAID: [("processing", "Processing"), ("shipped", "Shipped")],
+        Order.Status.PROCESSING: [("shipped", "Shipped")],
+        Order.Status.SHIPPED: [("delivered", "Delivered")],
+        Order.Status.DELIVERED: [],
         Order.Status.CANCELLED: [],
         Order.Status.REFUNDED: [],
     }
@@ -420,7 +493,8 @@ class OrderDetailView(GenericDetailView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["items"] = self.object.get_items_detail()
-        ctx["payment"] = getattr(self.object, "payment", None)
+        ctx["payments"] = self.object.payments.order_by("-attempt_number", "-created")
+        ctx["payment"] = ctx["payments"].first()
         ctx["transitions"] = self.NEXT_TRANSITIONS.get(self.object.status, [])
         return ctx
 
@@ -445,7 +519,7 @@ class OrderUpdateView(GenericUpdateView):
     create_url_name = "catalog:order-create"
     detail_url_name = "catalog:order-detail"
     update_url_name = "catalog:order-update"
-    delete_url_name = "catalog:order-delete"
+    delete_url_name = ""
     lookup_kwarg = "order_id"
     slug_field = "order_id"
     slug_url_kwarg = "order_id"
@@ -463,24 +537,32 @@ class OrderDeleteView(GenericDeleteView):
     slug_field = "order_id"
     slug_url_kwarg = "order_id"
 
+    def dispatch(self, request, *args, **kwargs):
+        from django.core.exceptions import PermissionDenied
 
-class OrderStatusTransitionView(LoginRequiredMixin, View):
-    """
-    POST-only endpoint that drives Order's ``mark_as_*`` methods so status
-    transitions always go through the model's guarded business rules
-    instead of being set directly via the UpdateView form.
+        order = self.get_object()
+        if order.payments.exists() or order.stock_reservations.exists():
+            raise PermissionDenied(
+                "Orders with payment history or inventory reservations are financial records and cannot be deleted."
+            )
+        return super().dispatch(request, *args, **kwargs)
 
-    URL: /orders/<order_id>/transition/<action>/
-    action ∈ paid|processing|shipped|delivered|cancelled|refunded
+
+class OrderStatusTransitionView(LoginRequiredMixin, PermissionRequiredMixin, View):
+    """Staff-only POST endpoint for guarded order fulfilment transitions.
+
+    Payment success is exclusively controlled by verified gateway callbacks.
+    Refund/cancel-after-payment actions are deliberately unavailable until a
+    real gateway refund workflow is implemented.
     """
+
+    permission_required = "catalog.change_order"
 
     TRANSITIONS = {
-        "paid": "mark_as_paid",
         "processing": "mark_as_processing",
         "shipped": "mark_as_shipped",
         "delivered": "mark_as_delivered",
         "cancelled": "mark_as_cancelled",
-        "refunded": "mark_as_refunded",
     }
 
     def post(self, request, order_id, action):
@@ -489,14 +571,64 @@ class OrderStatusTransitionView(LoginRequiredMixin, View):
         if not method_name:
             messages.error(request, f"Unknown transition '{action}'.")
         else:
-            ok = getattr(order, method_name)()
-            if ok:
-                messages.success(request, f"Order moved to '{action}'.")
-            else:
-                messages.error(
-                    request,
-                    f"Cannot transition order from '{order.get_status_display()}' to '{action}'.",
+            from django.db import transaction
+            from django.utils import timezone
+            from catalog.models import Payment
+            from catalog.services.inventory import release_order_reservations
+
+            if action == "cancelled":
+                # A browser callback carrying Status=NOK is not authoritative
+                # evidence that no charge occurred. Verify all known authorities
+                # before staff cancellation can release the reserved inventory.
+                from catalog.services.payments.service import PaymentService
+                authorities = list(
+                    order.payments.exclude(authority__isnull=True)
+                    .exclude(authority="")
+                    .values_list("authority", flat=True)
                 )
+                for authority in authorities:
+                    PaymentService.handle_callback(status="OK", authority=authority)
+
+            with transaction.atomic():
+                order = Order.objects.select_for_update().get(order_id=order_id)
+                if action == "cancelled":
+                    active_or_uncertain = order.payments.filter(
+                        status__in=(
+                            Payment.Status.INITIATING,
+                            Payment.Status.PENDING,
+                            Payment.Status.UNKNOWN,
+                            Payment.Status.SUCCESS,
+                        )
+                    ).exists()
+                    if active_or_uncertain:
+                        messages.error(
+                            request,
+                            "Resolve or reconcile the active/uncertain payment attempt before cancelling this order.",
+                        )
+                        return redirect("catalog:order-detail", order_id=order_id)
+                ok = getattr(order, method_name)()
+                if ok and action == "cancelled":
+                    order.payments.filter(
+                        status__in=(Payment.Status.INITIATING, Payment.Status.PENDING)
+                    ).update(
+                        status=Payment.Status.CANCELLED,
+                        cancelled_at=timezone.now(),
+                        modified=timezone.now(),
+                    )
+                    release_order_reservations(order)
+                if ok:
+                    from catalog.services.notifications import queue_order_notification
+                    transaction.on_commit(
+                        lambda order_pk=order.pk, event=action: queue_order_notification(
+                            order_pk, event
+                        )
+                    )
+                    messages.success(request, f"Order moved to '{action}'.")
+                else:
+                    messages.error(
+                        request,
+                        f"Cannot transition order from '{order.get_status_display()}' to '{action}'.",
+                    )
         return redirect("catalog:order-detail", order_id=order_id)
 
 
@@ -519,6 +651,23 @@ class OrderItemListView(GenericListView):
             qs = qs.filter(order_id=order_id)
         return qs
 
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        page_order_ids = {row["obj"].order_id for row in ctx["rows"]}
+        from catalog.models import Payment, StockReservation
+
+        protected_order_ids = set(StockReservation.objects.filter(
+            order_id__in=page_order_ids
+        ).values_list("order_id", flat=True))
+        protected_order_ids.update(Payment.objects.filter(
+            order_id__in=page_order_ids
+        ).values_list("order_id", flat=True))
+        for row in ctx["rows"]:
+            if row["obj"].order_id in protected_order_ids:
+                row["update_url"] = None
+                row["delete_url"] = None
+        return ctx
+
 
 class OrderItemDetailView(GenericDetailView):
     model = OrderItem
@@ -529,6 +678,13 @@ class OrderItemDetailView(GenericDetailView):
     update_url_name = "catalog:orderitem-update"
     delete_url_name = "catalog:orderitem-delete"
     lookup_kwarg = "pk"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        if self.object.order.stock_reservations.exists() or self.object.order.payments.exists():
+            ctx["update_url"] = None
+            ctx["delete_url"] = None
+        return ctx
 
 
 class OrderItemCreateView(GenericCreateView):
@@ -544,6 +700,13 @@ class OrderItemCreateView(GenericCreateView):
 
     @transaction.atomic
     def form_valid(self, form):
+        order = form.cleaned_data["order"]
+        if order.payments.exists() or order.stock_reservations.exists():
+            form.add_error(
+                "order",
+                "Items for checkout-managed orders cannot be changed manually.",
+            )
+            return self.form_invalid(form)
         response = super().form_valid(form)
         self.object.order.recalculate_amounts()
         self.object.order.save()
@@ -560,6 +723,11 @@ class OrderItemUpdateView(GenericUpdateView):
     update_url_name = "catalog:orderitem-update"
     delete_url_name = "catalog:orderitem-delete"
     lookup_kwarg = "pk"
+
+    def get_queryset(self):
+        return super().get_queryset().exclude(
+            order__stock_reservations__isnull=False
+        ).exclude(order__payments__isnull=False).distinct()
 
     @transaction.atomic
     def form_valid(self, form):
@@ -578,6 +746,11 @@ class OrderItemDeleteView(GenericDeleteView):
     update_url_name = "catalog:orderitem-update"
     delete_url_name = "catalog:orderitem-delete"
     lookup_kwarg = "pk"
+
+    def get_queryset(self):
+        return super().get_queryset().exclude(
+            order__stock_reservations__isnull=False
+        ).exclude(order__payments__isnull=False).distinct()
 
     @transaction.atomic
     def form_valid(self, form):
@@ -648,18 +821,18 @@ class OffCodeDeleteView(GenericDeleteView):
 
 
 # ── Payment ───────────────────────────────────────────────────────────────────
-# Payments are primarily read-only from the admin UI; creation happens via
-# the checkout flow. Update is limited to reconciliation fields (status,
-# transaction_id) — still routed through PaymentForm for simplicity here.
+# Payment attempts are created by CheckoutService and are never manually
+# created/deleted. The limited update form can only edit the description.
 
 class PaymentListView(GenericListView):
     model = Payment
     model_label = "Payment"
     list_url_name = "catalog:payment-list"
-    create_url_name = "catalog:payment-create"
+    # Payments are created by checkout; there is intentionally no create URL.
+    create_url_name = ""
     detail_url_name = "catalog:payment-detail"
     update_url_name = "catalog:payment-update"
-    delete_url_name = "catalog:payment-delete"
+    delete_url_name = ""
     lookup_kwarg = "payment_id"
 
     def get_queryset(self):
@@ -680,10 +853,10 @@ class PaymentDetailView(GenericDetailView):
     model = Payment
     model_label = "Payment"
     list_url_name = "catalog:payment-list"
-    create_url_name = "catalog:payment-create"
+    create_url_name = ""
     detail_url_name = "catalog:payment-detail"
     update_url_name = "catalog:payment-update"
-    delete_url_name = "catalog:payment-delete"
+    delete_url_name = ""
     lookup_kwarg = "payment_id"
     slug_field = "payment_id"
     slug_url_kwarg = "payment_id"
@@ -694,26 +867,31 @@ class PaymentUpdateView(GenericUpdateView):
     form_class = PaymentForm
     model_label = "Payment"
     list_url_name = "catalog:payment-list"
-    create_url_name = "catalog:payment-create"
+    create_url_name = ""
     detail_url_name = "catalog:payment-detail"
     update_url_name = "catalog:payment-update"
-    delete_url_name = "catalog:payment-delete"
+    delete_url_name = ""
     lookup_kwarg = "payment_id"
     slug_field = "payment_id"
     slug_url_kwarg = "payment_id"
 
 
 class PaymentDeleteView(GenericDeleteView):
+    """Compatibility endpoint that refuses deletion of payment audit records."""
     model = Payment
     model_label = "Payment"
     list_url_name = "catalog:payment-list"
-    create_url_name = "catalog:payment-create"
+    create_url_name = ""
     detail_url_name = "catalog:payment-detail"
     update_url_name = "catalog:payment-update"
-    delete_url_name = "catalog:payment-delete"
+    delete_url_name = ""
     lookup_kwarg = "payment_id"
     slug_field = "payment_id"
     slug_url_kwarg = "payment_id"
+
+    def dispatch(self, request, *args, **kwargs):
+        from django.core.exceptions import PermissionDenied
+        raise PermissionDenied("Payment attempts are retained as financial audit records.")
 
 
 # ── Specs (RAM / CPU / GPU / HardDrive / Mouse / Keyboard) ────────────────────

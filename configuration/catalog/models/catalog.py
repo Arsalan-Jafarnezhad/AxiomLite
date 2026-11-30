@@ -46,7 +46,7 @@ from django_lifecycle import (
 # django-money
 from djmoney.models.fields import MoneyField
 from djmoney.money import Money
-
+from djmoney.models.validators import MinMoneyValidator
 # python-slugify (unicode-aware, handles non-Latin scripts)
 from slugify import slugify as unicode_slugify
 
@@ -166,7 +166,7 @@ class Product(LifecycleModel, SoftDeletableModel, TimeStampedModel):
         max_digits=16,
         decimal_places=2,
         default_currency="IRR",
-        validators=[MinValueValidator(Money(0, "IRR"))],
+        validators=[MinMoneyValidator(0)],
         help_text=_("Base price of the product."),
     )
     discount_percentage = models.DecimalField(

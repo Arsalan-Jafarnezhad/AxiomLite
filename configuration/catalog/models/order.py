@@ -98,11 +98,10 @@ class Order(LifecycleModel, SoftDeletableModel, TimeStampedModel):
     constraint is enforced at the model level: coupon discounts must be in
     the same currency as the order subtotal.
 
-    Payment routing
-    ───────────────
-    The view layer calls ``payment_gateway.resolve_payment_route(
-        order.currency, order.payment.payment_id)`` to decide between
-    Zarinpal and the internal HTML payment page.
+    Payment attempts
+    ────────────────
+    One order can have multiple Payment attempts. Use ``latest_payment``
+    for the most recent attempt and ``payments`` for the complete history.
     """
 
     class Status(models.IntegerChoices):
@@ -123,6 +122,15 @@ class Order(LifecycleModel, SoftDeletableModel, TimeStampedModel):
         editable=False,
         help_text=_("Human-readable unique order reference."),
     )
+    checkout_token = models.CharField(
+        max_length=64,
+        unique=True,
+        null=True,
+        blank=True,
+        editable=False,
+        help_text=_("One-time checkout idempotency token; not a payment credential."),
+    )
+
     status = models.SmallIntegerField(
         choices=Status.choices,
         default=Status.PENDING_PAYMENT,
@@ -260,14 +268,9 @@ class Order(LifecycleModel, SoftDeletableModel, TimeStampedModel):
         )
 
     def mark_as_cancelled(self) -> bool:
-        blocked = (
-            self.Status.SHIPPED,
-            self.Status.DELIVERED,
-            self.Status.CANCELLED,
-            self.Status.REFUNDED,
-        )
+        """Cancel an unpaid order; paid orders require a real refund workflow."""
         return self._transition(
-            tuple(s for s in self.Status if s not in blocked),
+            (self.Status.PENDING_PAYMENT,),
             self.Status.CANCELLED,
             cancelled_at=timezone_now(),
         )
@@ -327,6 +330,11 @@ class Order(LifecycleModel, SoftDeletableModel, TimeStampedModel):
             self.currency,
         )
         return True, "Coupon applied successfully."
+
+    @property
+    def latest_payment(self):
+        """Return the newest payment attempt, if one exists."""
+        return self.payments.order_by("-attempt_number", "-created").first()
 
     # ── Display helpers ───────────────────────────────────────────────────────
 

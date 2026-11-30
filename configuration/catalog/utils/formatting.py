@@ -9,22 +9,31 @@ from __future__ import annotations
 from typing import Any
 
 from moneyed import Money  # transitive dep of django-money
+from babel.numbers import get_currency_symbol
 
+CURRENCY_SYMBOLS = {
+    "IRT": "T",
+    "IRR": "R",
+    "USD": "$",
+    "EUR": "EUR",
+}
 
-def format_money(amount: Money) -> str:
-    """
-    Returns a human-readable money string using the currency's own symbol/code.
+def format_money(amount) -> str:
+    """Format a Money instance using its currency symbol."""
+    if amount is None:
+        return ""
 
-    Examples:
-        ``1,250,000 IRT``  →  ``1,250,000 T``   (overridden below for IRT)
-        ``€1,250.00``
-    """
-    # Special-case Iranian Toman: drop decimal places, add "T" suffix.
-    if str(amount.currency) in {"IRT", "IRR"}:
-        return f"{amount.amount:,.0f} {'T' if str(amount.currency) == 'IRT' else 'R'}"
-    return f"{amount.currency.symbol}{amount.amount:,.2f}"
+    currency_code = amount.currency.code
 
+    symbol = CURRENCY_SYMBOLS.get(currency_code)
 
+    if symbol is None:
+        symbol = get_currency_symbol(
+            currency_code,
+            locale="en_US",
+        )
+
+    return f"{symbol}{amount.amount:,.2f}"
 def format_price(amount: Any, currency: str = "IRT") -> str:
     """
     Convenience wrapper when you have a raw number rather than a ``Money`` obj.

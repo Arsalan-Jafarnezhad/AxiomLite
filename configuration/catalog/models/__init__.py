@@ -3,3 +3,5 @@ from .discount import OffCode
 from .order import Order, OrderItem
 from .payment import Payment
 from .specs import RAM, CPU, GPU, HardDrive, Mouse, Keyboard
+
+from .inventory import StockReservation

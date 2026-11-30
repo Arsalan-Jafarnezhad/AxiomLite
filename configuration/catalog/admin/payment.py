@@ -29,6 +29,12 @@ class PaymentAdmin(ModelAdmin):
 
     search_fields = (
         "payment_id",
+        "order",
+        "description",
+        "status",
+        "amount",
+        "value_added_tax",
+        "payment_method",
         "transaction_id",
         "authority",
         "order__order_id",
@@ -74,6 +80,12 @@ class PaymentAdmin(ModelAdmin):
 
     readonly_fields = (
         "payment_id",
+        "order",
+        "description",
+        "status",
+        "amount",
+        "value_added_tax",
+        "payment_method",
         "transaction_id",
         "authority",
         "amount_display",
@@ -81,6 +93,13 @@ class PaymentAdmin(ModelAdmin):
         "gateway_response",
         "user_ip_address",
         "payment_request_time",
+        "attempt_number",
+        "expires_at",
+        "failure_reason",
+        "gateway_error_code",
+        "gateway_error_message",
+        "verification_attempted_at",
+        "verified_at",
         "paid_at",
         "failed_at",
         "cancelled_at",
@@ -120,6 +139,13 @@ class PaymentAdmin(ModelAdmin):
                     "authority",
                     "gateway_response",
                     "user_ip_address",
+                    "attempt_number",
+                    "expires_at",
+                    "failure_reason",
+                    "gateway_error_code",
+                    "gateway_error_message",
+                    "verification_attempted_at",
+                    "verified_at",
                 )
             },
         ),
@@ -209,6 +235,9 @@ class PaymentAdmin(ModelAdmin):
             Payment.Status.FAILED: "#ef4444",
             Payment.Status.REFUNDED: "#8b5cf6",
             Payment.Status.CANCELLED: "#6b7280",
+            Payment.Status.INITIATING: "#3b82f6",
+            Payment.Status.UNKNOWN: "#f59e0b",
+            Payment.Status.EXPIRED: "#6b7280",
         }
 
         return format_html(
@@ -251,43 +280,17 @@ class PaymentAdmin(ModelAdmin):
     # Permissions
     # =====================================================
 
-    def has_delete_permission(self, request, obj=None):
-        """
-        Prevent deleting successful payments.
-        """
-        if obj and obj.status == Payment.Status.SUCCESS:
-            return False
+    def has_add_permission(self, request):
+        # Payment attempts are created exclusively by the checkout service.
+        return False
 
-        return super().has_delete_permission(
-            request,
-            obj,
-        )
+    def has_delete_permission(self, request, obj=None):
+        # Financial/audit records must remain available for reconciliation.
+        return False
 
     # =====================================================
     # Readonly
     # =====================================================
 
     def get_readonly_fields(self, request, obj=None):
-
-        readonly = list(self.readonly_fields)
-
-        if obj and obj.status == Payment.Status.SUCCESS:
-            readonly.extend(
-                [
-                    "status",
-                    "payment_method",
-                    "amount",
-                    "value_added_tax",
-                    "order",
-                ]
-            )
-
-        return readonly
-
-    # =====================================================
-    # Delete
-    # =====================================================
-
-    def delete_queryset(self, request, queryset):
-        for obj in queryset:
-            obj.delete()
+        return self.readonly_fields
