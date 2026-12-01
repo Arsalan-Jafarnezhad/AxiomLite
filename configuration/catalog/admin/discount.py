@@ -178,21 +178,41 @@ class OffCodeAdmin(ModelAdmin):
 
         if not obj.is_active:
 
-            return format_html('<span style="color:#ef4444;">● Inactive</span>')
+            return format_html(
+                '<span style="color:{};">{}</span>',
+                "#ef4444",
+                _('● Inactive'),
+            )
 
         if obj.is_expired_by_time:
 
-            return format_html('<span style="color:#dc2626;">● Expired</span>')
+            return format_html(
+                '<span style="color:{};">{}</span>',
+                "#dc2626",
+                _('● Expired'),
+            )
 
         if obj.is_expired_by_total_uses:
 
-            return format_html('<span style="color:#ea580c;">● Usage Limit</span>')
+            return format_html(
+                '<span style="color:{};">{}</span>',
+                "#ea580c",
+                _('● Usage Limit'),
+            )
 
         if obj.is_expired_by_total_discount_cap:
 
-            return format_html('<span style="color:#ea580c;">● Budget Limit</span>')
+            return format_html(
+                '<span style="color:{};">{}</span>',
+                "#ea580c",
+                _('● Budget Limit'),
+            )
 
-        return format_html('<span style="color:#22c55e;">● Active</span>')
+        return format_html(
+                '<span style="color:{};">{}</span>',
+                "#22c55e",
+                _('● Active'),
+            )
 
     @admin.display(description=_("Orders"))
     def orders_display(self, obj):
@@ -220,15 +240,30 @@ class OffCodeAdmin(ModelAdmin):
 
     @admin.display(description=_("Total Discount"))
     def total_discount_given_display(self, obj):
-        return obj.total_discount_given
+        return "—" if not obj.pk else obj.total_discount_given
 
     @admin.display(description=_("Validity"))
     def validity_display(self, obj):
+        if not obj.pk:
+            return format_html(
+                '<span style="color:{};">{}</span>',
+                "#64748b",
+                _("Save to evaluate"),
+            )
+
 
         if obj.is_valid:
-            return format_html('<span style="color:#22c55e;">Valid</span>')
+            return format_html(
+                '<span style="color:{};">{}</span>',
+                "#22c55e",
+                _('Valid'),
+            )
 
-        return format_html('<span style="color:#ef4444;">Invalid</span>')
+        return format_html(
+                '<span style="color:{};">{}</span>',
+                "#ef4444",
+                _('Invalid'),
+            )
 
     # =====================================================
     # Save

@@ -15,8 +15,10 @@ side-panel later.
 
 from django.urls import path
 
+from django.views.generic.base import RedirectView
+from django.contrib.admin.views.decorators import staff_member_required
 from catalog.views import views
-from catalog.views.storefront import StorefrontProductDetailView
+from catalog.views.storefront import StorefrontIndexView, StorefrontProductDetailView
 from catalog.views.cart import CartView, CartAddView, CartUpdateView, CartRemoveView, CartClearView
 from catalog.views.checkout import CheckoutView, PaymentRetryView
 from catalog.views.payments import ZarinPalCallbackView, PaymentResultView
@@ -37,11 +39,17 @@ from catalog.views.experience import (
 app_name = "catalog"
 
 urlpatterns = [
+    path("store/products/<slug:slug>/", RedirectView.as_view(pattern_name="catalog:storefront-product-detail", permanent=True), name="storefront-product-detail-legacy"),
+    path("store/", RedirectView.as_view(pattern_name="catalog:storefront", permanent=True, query_string=True), name="storefront-legacy"),
+    path("products/<slug:slug>/delete/", RedirectView.as_view(pattern_name="catalog:product-delete", permanent=True), name="product-delete-legacy"),
+    path("products/<slug:slug>/edit/", RedirectView.as_view(pattern_name="catalog:product-update", permanent=True), name="product-update-legacy"),
+    path("products/<slug:slug>/panel/", RedirectView.as_view(pattern_name="catalog:product-detail-panel", permanent=True), name="product-detail-panel-legacy"),
+    path("products/add/", RedirectView.as_view(pattern_name="catalog:product-create", permanent=True), name="product-create-legacy"),
     path("", views.CatalogIndexView.as_view(), name="index"),
 
     # ── Customer storefront ──────────────────────────────────────────────
-    path("store/", StorefrontIndexView.as_view(), name="storefront"),
-    path("store/products/<slug:slug>/", StorefrontProductDetailView.as_view(), name="storefront-product-detail"),
+    path("products/", StorefrontIndexView.as_view(), name="storefront"),
+    path("products/<slug:slug>/", StorefrontProductDetailView.as_view(), name="storefront-product-detail"),
     path("cart/", CartView.as_view(), name="cart"),
     path("cart/add/<int:product_id>/", CartAddView.as_view(), name="cart-add"),
     path("cart/update/<int:product_id>/", CartUpdateView.as_view(), name="cart-update"),
@@ -69,12 +77,12 @@ urlpatterns = [
     path("categories/<slug:slug>/delete/", views.CategoryDeleteView.as_view(), name="category-delete"),
 
     # ── Product ───────────────────────────────────────────────────────────
-    path("products/", views.ProductListView.as_view(), name="product-list"),
-    path("products/add/", views.ProductCreateView.as_view(), name="product-create"),
-    path("products/<slug:slug>/", views.ProductDetailView.as_view(), name="product-detail"),
-    path("products/<slug:slug>/panel/", views.ProductDetailView.as_view(), name="product-detail-panel"),
-    path("products/<slug:slug>/edit/", views.ProductUpdateView.as_view(), name="product-update"),
-    path("products/<slug:slug>/delete/", views.ProductDeleteView.as_view(), name="product-delete"),
+    path("manage/products/", staff_member_required(views.ProductListView.as_view()), name="product-list"),
+    path("manage/products/add/", staff_member_required(views.ProductCreateView.as_view()), name="product-create"),
+    path("manage/products/<slug:slug>/", staff_member_required(views.ProductDetailView.as_view()), name="product-detail"),
+    path("manage/products/<slug:slug>/panel/", staff_member_required(views.ProductDetailView.as_view()), name="product-detail-panel"),
+    path("manage/products/<slug:slug>/edit/", staff_member_required(views.ProductUpdateView.as_view()), name="product-update"),
+    path("manage/products/<slug:slug>/delete/", staff_member_required(views.ProductDeleteView.as_view()), name="product-delete"),
 
     # ── Product Comments ──────────────────────────────────────────────────
     path("comments/", views.ProductCommentListView.as_view(), name="comment-list"),

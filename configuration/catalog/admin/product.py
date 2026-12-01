@@ -379,9 +379,17 @@ class ProductAdmin(ModelAdmin):
     def available_column(self, obj):
 
         if obj.is_available():
-            return format_html('<span style="color:#22c55e;">● Available</span>')
+            return format_html(
+                '<span style="color:{};">{}</span>',
+                "#22c55e",
+                _('● Available'),
+            )
 
-        return format_html('<span style="color:#ef4444;">● Unavailable</span>')
+        return format_html(
+                '<span style="color:{};">{}</span>',
+                "#ef4444",
+                _('● Unavailable'),
+            )
 
     @admin.display(
         description=_("Rating"),

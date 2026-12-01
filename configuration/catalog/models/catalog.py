@@ -291,7 +291,7 @@ class Product(LifecycleModel, SoftDeletableModel, TimeStampedModel):
 
     @property
     def absolute_url(self) -> str:
-        return reverse("catalog:product-detail", kwargs={"slug": self.slug})
+        return reverse("catalog:storefront-product-detail", kwargs={"slug": self.slug})
 
     # ── Rating stats ──────────────────────────────────────────────────────────
 
