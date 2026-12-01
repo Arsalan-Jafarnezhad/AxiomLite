@@ -20,7 +20,7 @@ The repository includes two Compose files:
 - `docker-compose.yml` — development stack (postgres, redis, web, celery-worker, celery-beat, tailwind).
 - `docker-compose.prod.yml` — production-oriented stack (postgres, redis, web, celery-worker, celery-beat).
 
-The root `Dockerfile` builds the application image from `python:3.13-slim` and runs Gunicorn against `configuration.wsgi:application`.
+The root `Dockerfile` builds the application image from `python:3.15.2-slim` and runs Gunicorn against `configuration.wsgi:application`.
 
 ### Questions execution
 

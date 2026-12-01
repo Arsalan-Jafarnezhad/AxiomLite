@@ -8,8 +8,9 @@
   <a href="https://github.com/Arsalan-Jafarnezhad/AxiomLite">
     <img src="https://img.shields.io/badge/GitHub-AxiomLite-181717?logo=github" alt="GitHub">
   </a>
-  <img src="https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white" alt="Python">
-  <img src="https://img.shields.io/badge/Django-6.x-092E20?logo=django&logoColor=white" alt="Django">
+  <img src="https://img.shields.io/badge/Version-0.3.1-2563EB" alt="Version 0.3.1">
+  <img src="https://img.shields.io/badge/Python-3.15.2-3776AB?logo=python&logoColor=white" alt="Python 3.15.2">
+  <img src="https://img.shields.io/badge/Django-6.1.3%2B-092E20?logo=django&logoColor=white" alt="Django 6.1.3+">
   <img src="https://img.shields.io/badge/Django%20REST%20Framework-API-A30000?logo=django&logoColor=white" alt="Django REST Framework">
   <img src="https://img.shields.io/badge/Tailwind%20CSS-4.x-06B6D4?logo=tailwindcss&logoColor=white" alt="Tailwind CSS">
   <img src="https://img.shields.io/badge/DaisyUI-5.x-5A0EF8?logo=daisyui&logoColor=white" alt="DaisyUI">
@@ -120,22 +121,31 @@ The catalog system provides a complete foundation for managing products and comm
 /catalog/categories/<slug>/delete/
 ```
 
-#### Products
+#### Customer-facing product catalog
 
-* Product listing
-* Product creation
-* Product details
-* Product editing
-* Product deletion
-* Lightweight panel/detail endpoint
+`/catalog/products/` is the public shopping page. Available product cards include an **Add to cart** action, and product details support quantity selection.
 
 ```text
 /catalog/products/
-/catalog/products/add/
 /catalog/products/<slug>/
-/catalog/products/<slug>/panel/
-/catalog/products/<slug>/edit/
-/catalog/products/<slug>/delete/
+/catalog/cart/
+/catalog/cart/add/<product_id>/
+/catalog/checkout/
+```
+
+The previous `/catalog/store/` and `/catalog/store/products/<slug>/` addresses redirect to the canonical product URLs.
+
+#### Staff product management
+
+Product creation, editing, deletion, and catalog administration live under staff-protected routes:
+
+```text
+/catalog/manage/products/
+/catalog/manage/products/add/
+/catalog/manage/products/<slug>/
+/catalog/manage/products/<slug>/panel/
+/catalog/manage/products/<slug>/edit/
+/catalog/manage/products/<slug>/delete/
 ```
 
 #### Product Comments
@@ -506,6 +516,9 @@ cd AxiomLite
 ---
 
 ## 2. Create a virtual environment
+
+The current development target is **Python 3.15.2** with **Django 6.1.3 or newer in the 6.1 series**. Django 6.0.x does not officially support Python 3.15.
+
 
 ### Windows
 
@@ -1205,7 +1218,7 @@ pylint configuration/
 
 This project follows [Semantic Versioning](https://semver.org/).
 
-The current development version is recorded in the root [`VERSION`](VERSION) file. Release tags use the `v` prefix (for example `v0.1.0`). See [CHANGELOG.md](CHANGELOG.md) for release history and [docs/development/releasing.md](docs/development/releasing.md) for the release workflow.
+The current release is **0.3.1**, recorded in the root [`VERSION`](VERSION) file. Release tags use the `v` prefix (for example `v0.3.1`). See [CHANGELOG.md](CHANGELOG.md) and [docs/development/releasing.md](docs/development/releasing.md) for release history and the release workflow.
 
 ---
 

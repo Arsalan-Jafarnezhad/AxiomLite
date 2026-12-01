@@ -4,6 +4,24 @@ All notable changes to this project are documented here.
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.3.1] - 2026-12-01
+
+### Added
+- Make `/catalog/products/` the canonical customer-facing product catalog with add-to-cart actions.
+- Move product CRUD routes under staff-protected `/catalog/manage/products/` URLs.
+- Redirect legacy `/catalog/store/` and former product-management routes to their replacement URLs.
+- Add regression tests for storefront routing, cart submissions, and catalog admin rendering.
+
+### Changed
+- Update Python documentation, CI, release workflow, and Docker images for Python 3.15.2.
+- Require Django 6.1.3 or newer in the 6.1 series for official Python 3.15 support.
+
+### Fixed
+- Pass interpolation arguments to static `format_html()` calls in product and discount admin displays.
+- Make OffCode readonly admin values safe while creating a new discount code.
+
+---
+
 ## [Unreleased]
 
 ### Added

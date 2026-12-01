@@ -1,5 +1,4 @@
-Django
-
+Django>=6.1.3,<6.2
 django-allauth
 django-anymail
 django-axes
