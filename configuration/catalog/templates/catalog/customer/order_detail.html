@@ -5,5 +5,25 @@
 <section class="rounded-2xl border border-base-300 bg-base-100 p-5"><h2 class="font-black">Items</h2><div class="mt-4 divide-y divide-base-300">{% for item in order.items.all %}<div class="flex justify-between gap-4 py-3 text-sm"><div><p class="font-semibold">{% if item.product %}{{ item.product.name }}{% else %}Deleted product{% endif %}</p><p class="mt-1 text-xs text-base-content/45">{{ item.quantity }} × {{ item.price_at_order }}</p></div><strong>{{ item.subtotal_display }}</strong></div>{% endfor %}</div><div class="mt-4 border-t border-base-300 pt-4"><div class="flex justify-between text-lg"><span class="font-bold">Order total before tax</span><strong>{{ order.final_amount_display }}</strong></div></div></section>
 <section class="mt-5 rounded-2xl border border-base-300 bg-base-100 p-5"><h2 class="font-black">Payment attempts</h2>{% if payments %}<div class="mt-4 space-y-3">{% for payment in payments %}<div class="rounded-xl border border-base-300 p-4"><div class="flex flex-wrap items-center justify-between gap-3"><div><p class="font-semibold">Attempt #{{ payment.attempt_number }}</p><p class="mt-1 break-all font-mono text-xs text-base-content/45">{{ payment.payment_id }}</p></div><span class="badge badge-soft {% if payment.status == 1 %}badge-success{% elif payment.status == 0 or payment.status == 5 or payment.status == 6 %}badge-warning{% else %}badge-error{% endif %}">{{ payment.get_status_display }}</span></div><div class="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm"><strong>{{ payment.amount_display }}</strong>{% if payment.status == 0 or payment.status == 5 or payment.status == 6 %}<span class="text-xs text-base-content/50">This attempt is active or requires reconciliation.</span>{% endif %}</div></div>{% endfor %}</div>{% else %}<p class="mt-3 text-sm text-base-content/50">No payment attempts yet.</p>{% endif %}
 {% if can_retry_payment %}<form method="post" action="{% url 'catalog:payment-retry' order_id=order.order_id %}" class="mt-5">{% csrf_token %}<button class="btn btn-primary w-full">Retry payment</button></form>{% endif %}
-</section><section class="mt-5 rounded-2xl border border-base-300 bg-base-100 p-5"><h2 class="font-black">Shipping address</h2><p class="mt-2 whitespace-pre-line text-sm text-base-content/65">{{ order.shipping_address|default:"No shipping address recorded." }}</p></section></main>
+</section><section class="mt-5 rounded-2xl border border-base-300 bg-base-100 p-5"><h2 class="font-black">Shipping address</h2><p class="mt-2 whitespace-pre-line text-sm text-base-content/65">{{ order.shipping_address|default:"No shipping address recorded." }}</p></section>
+<section class="mx-auto w-full max-w-5xl px-4 pb-8 sm:px-6 lg:px-8">
+    <div class="rounded-2xl border border-base-300 bg-base-100 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div><p class="text-xs font-bold uppercase tracking-[.16em] text-primary">Order progress</p><h2 class="mt-1 text-lg font-black">Tracking timeline</h2></div>
+            <a href="{% url 'catalog:customer-payment-history' %}" class="btn btn-outline btn-sm">Payment history</a>
+        </div>
+        {% if tracking_cancelled %}
+        <p class="alert alert-warning mt-4 text-sm">This order was cancelled. No further fulfilment updates are expected.</p>
+        {% endif %}
+        <ol class="mt-5 space-y-4">
+            {% for step in tracking_steps %}
+            <li class="flex items-start gap-3">
+                <span class="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full {% if step.complete %}bg-success/15 text-success{% else %}bg-base-200 text-base-content/40{% endif %}">{% if step.complete %}<span class="material-symbols-rounded text-base">check</span>{% else %}<span class="size-2 rounded-full bg-current"></span>{% endif %}</span>
+                <div class="min-w-0 flex-1"><p class="font-semibold {% if not step.complete %}text-base-content/45{% endif %}">{{ step.label }}</p>{% if step.date %}<time class="mt-1 block text-xs text-base-content/45">{{ step.date|date:"M j, Y · H:i" }}</time>{% endif %}</div>
+            </li>
+            {% endfor %}
+        </ol>
+    </div>
+</section>
+</main>
 {% endblock %}

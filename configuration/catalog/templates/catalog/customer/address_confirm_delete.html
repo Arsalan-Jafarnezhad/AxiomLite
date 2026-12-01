@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Delete address · AxiomLite{% endblock %}
+{% block content %}
+<main class="mx-auto w-full max-w-xl px-4 py-12">
+    <section class="rounded-2xl border border-base-300 bg-base-100 p-6">
+        <h1 class="text-xl font-black">Delete {{ object.label }}?</h1>
+        <p class="mt-2 text-sm text-base-content/60">This only removes the saved address. Existing orders keep their original shipping-address snapshot.</p>
+        <form method="post" class="mt-6 flex gap-2">{% csrf_token %}<button class="btn btn-error">Delete address</button><a href="{% url 'catalog:customer-address-list' %}" class="btn btn-ghost">Cancel</a></form>
+    </section>
+</main>
+{% endblock %}

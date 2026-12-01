@@ -74,14 +74,14 @@ class CheckoutView(LoginRequiredMixin, View):
             request.session[CHECKOUT_SESSION_KEY] = token
             request.session.modified = True
         form = CheckoutForm(initial={
-            "coupon_code": request.session.get("catalog_cart_coupon", ""),
             "checkout_token": token,
-        })
+            "coupon_code": request.session.get("catalog_cart_coupon", ""),
+        }, user=request.user)
         return render(request, self.template_name, _checkout_context(request, form, snapshot))
 
     def post(self, request):
         snapshot = CartService.snapshot(request)
-        form = CheckoutForm(request.POST)
+        form = CheckoutForm(request.POST, user=request.user)
         form_is_valid = form.is_valid()
 
         # Resolve duplicate submissions before checking the session cart: the

@@ -16,11 +16,23 @@ side-panel later.
 from django.urls import path
 
 from catalog.views import views
-from catalog.views.storefront import StorefrontIndexView, StorefrontProductDetailView
+from catalog.views.storefront import StorefrontProductDetailView
 from catalog.views.cart import CartView, CartAddView, CartUpdateView, CartRemoveView, CartClearView
 from catalog.views.checkout import CheckoutView, PaymentRetryView
 from catalog.views.payments import ZarinPalCallbackView, PaymentResultView
-from catalog.views.customer import CustomerOrderListView, CustomerOrderDetailView
+from catalog.views.customer import CustomerOrderListView
+from catalog.views.experience import (
+    CartCouponRemoveView,
+    CustomerAddressCreateView,
+    CustomerAddressDeleteView,
+    CustomerAddressListView,
+    CustomerAddressSetDefaultView,
+    CustomerAddressUpdateView,
+    CustomerOrderDetailView,
+    CustomerPaymentHistoryView,
+    CustomerPaymentReceiptView,
+    StorefrontIndexView,
+)
 
 app_name = "catalog"
 
@@ -35,10 +47,18 @@ urlpatterns = [
     path("cart/update/<int:product_id>/", CartUpdateView.as_view(), name="cart-update"),
     path("cart/remove/<int:product_id>/", CartRemoveView.as_view(), name="cart-remove"),
     path("cart/clear/", CartClearView.as_view(), name="cart-clear"),
+    path("cart/coupon/remove/", CartCouponRemoveView.as_view(), name="cart-coupon-remove"),
     path("checkout/", CheckoutView.as_view(), name="checkout"),
     path("orders/mine/", CustomerOrderListView.as_view(), name="customer-order-list"),
     path("orders/mine/<str:order_id>/", CustomerOrderDetailView.as_view(), name="customer-order-detail"),
     path("orders/mine/<str:order_id>/pay/", PaymentRetryView.as_view(), name="payment-retry"),
+    path("addresses/", CustomerAddressListView.as_view(), name="customer-address-list"),
+    path("addresses/add/", CustomerAddressCreateView.as_view(), name="customer-address-create"),
+    path("addresses/<int:pk>/edit/", CustomerAddressUpdateView.as_view(), name="customer-address-update"),
+    path("addresses/<int:pk>/delete/", CustomerAddressDeleteView.as_view(), name="customer-address-delete"),
+    path("addresses/<int:pk>/default/", CustomerAddressSetDefaultView.as_view(), name="customer-address-default"),
+    path("payments/mine/", CustomerPaymentHistoryView.as_view(), name="customer-payment-history"),
+    path("payments/mine/<str:payment_id>/receipt/", CustomerPaymentReceiptView.as_view(), name="customer-payment-receipt"),
     path("payments/zarinpal/callback/", ZarinPalCallbackView.as_view(), name="zarinpal-callback"),
     path("payments/result/<str:payment_id>/", PaymentResultView.as_view(), name="payment-result"),
     # ── Category ──────────────────────────────────────────────────────────

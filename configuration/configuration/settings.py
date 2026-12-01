@@ -11,10 +11,8 @@ from dj_database_url import config as database_config
 from django.core.exceptions import ImproperlyConfigured
 from django.templatetags.static import static
 from dotenv import load_dotenv
-from datetime import timedelta
-from os import getenv
-from pathlib import Path
 import moneyed
+
 # -----------------------------------------------------------------------------
 # Base configuration
 # -----------------------------------------------------------------------------
@@ -619,12 +617,28 @@ UNFOLD = {
 # django-money
 # -----------------------------------------------------------------------------
 
-CURRENCIES = ("USD", "EUR", "IRT")
+# Register Iranian Toman before model fields and forms are initialized.
+# IRT is an application-specific currency code, not an ISO 4217 code.
+if "IRT" not in moneyed.CURRENCIES:
+    moneyed.add_currency(
+        code="IRT",
+        numeric=None,
+        name="Iranian Toman",
+    )
+
+# Keep this list as the single source of truth for supported currencies.
+CURRENCIES = (
+    "IRR",
+    "IRT",
+    "EUR",
+    "USD",
+)
 
 CURRENCY_CHOICES = [
-    ("USD", "USD $"),
-    ("EUR", "EUR €"),
-    ("IRT", "IRT T"),
+    ("IRR", "Iranian Rial (IRR)"),
+    ("IRT", "Iranian Toman (IRT)"),
+    ("EUR", "Euro (€)"),
+    ("USD", "US Dollar ($)"),
 ]
 
 SERIALIZATION_MODULES = {
@@ -855,6 +869,19 @@ CELERY_TASK_SOFT_TIME_LIMIT = env_int(
     270,
 )
 
+# Run the safety tasks periodically. A Celery Beat process must be running
+# alongside the worker for these schedules to execute.
+CELERY_BEAT_SCHEDULE = {
+    "catalog-reconcile-pending-payments": {
+        "task": "catalog.tasks.payments.reconcile_pending_payments",
+        "schedule": 60.0,
+    },
+    "catalog-expire-pending-orders": {
+        "task": "catalog.tasks.payments.expire_pending_orders",
+        "schedule": 300.0,
+    },
+}
+
 
 # -----------------------------------------------------------------------------
 # Questions
@@ -962,9 +989,6 @@ CUSTOM_MODEL_API_KEY = getenv("CUSTOM_MODEL_API_KEY")
 # -----------------------------------------------------------------------------
 # ZarinPal
 # -----------------------------------------------------------------------------
-# -----------------------------------------------------------------------------
-# ZarinPal
-# -----------------------------------------------------------------------------
 
 ZARINPAL_SANDBOX = env_bool(
     "ZARINPAL_SANDBOX",
@@ -974,36 +998,13 @@ ZARINPAL_SANDBOX = env_bool(
 ZARINPAL_MERCHANT_ID = env(
     "ZARINPAL_MERCHANT_ID",
 )
-# -----------------------------------------------------------------------------
-# django-money
-# -----------------------------------------------------------------------------
 
-# Register Iranian Toman as a custom currency.
-# IRT is an application-specific currency code, not an ISO 4217 code.
-if "IRT" not in moneyed.CURRENCIES:
-    moneyed.add_currency(
-        code="IRT",
-        numeric=None,
-        name="Iranian Toman",
-    )
-
-# Available currencies throughout the project.
-CURRENCIES = (
-    "IRR",
-    "IRT",
-    "EUR",
-    "USD",
+# The callback remains public; this short-lived token protects its result page.
+CATALOG_PAYMENT_RESULT_TOKEN_MAX_AGE = env_int(
+    "CATALOG_PAYMENT_RESULT_TOKEN_MAX_AGE",
+    900,
 )
-
-# Currency options displayed by django-money fields and forms.
-CURRENCY_CHOICES = [
-    ("IRR", "Iranian Rial (IRR)"),
-    ("IRT", "Iranian Toman (IRT)"),
-    ("EUR", "Euro (€)"),
-    ("USD", "US Dollar ($)"),
-]
-
-# django-money serialization support.
-SERIALIZATION_MODULES = {
-    "json": "djmoney.serializers",
-}
+if CATALOG_PAYMENT_RESULT_TOKEN_MAX_AGE <= 0:
+    raise ImproperlyConfigured(
+        "CATALOG_PAYMENT_RESULT_TOKEN_MAX_AGE must be greater than zero."
+    )

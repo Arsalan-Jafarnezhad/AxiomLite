@@ -20,6 +20,18 @@
         <button class="btn btn-primary">Search</button>
     </form>
 
+    <form method="get" class="mb-6 flex flex-wrap items-center justify-end gap-2">
+        <input type="hidden" name="q" value="{{ search_query }}">
+        <input type="hidden" name="category" value="{{ selected_category }}">
+        <label class="text-sm text-base-content/60" for="store-sort">Sort by</label>
+        <select id="store-sort" name="sort" class="select select-bordered select-sm">
+            <option value="newest" {% if selected_sort == "newest" %}selected{% endif %}>Newest</option>
+            <option value="popular" {% if selected_sort == "popular" %}selected{% endif %}>Popular</option>
+            <option value="top-rated" {% if selected_sort == "top-rated" %}selected{% endif %}>Top rated</option>
+            <option value="name" {% if selected_sort == "name" %}selected{% endif %}>Name</option>
+        </select>
+        <button class="btn btn-outline btn-sm">Apply sort</button>
+    </form>
     {% if products %}
     <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {% for product in products %}

@@ -23,7 +23,19 @@ class ZarinPalCallbackView(View):
                 "result_state": "invalid",
                 "result_message": result.get("message", "Payment reference was not found."),
             }, status=404)
-        return redirect("catalog:payment-result", payment_id=payment.payment_id)
+        # The gateway callback is public, so issue a short-lived signed token
+        # instead of exposing the payment result to anyone who knows its ID.
+        from urllib.parse import urlencode
+        from django.core import signing
+        from django.urls import reverse
+
+        token = signing.dumps(
+            {"payment_id": payment.payment_id},
+            salt="catalog.payment-result",
+            compress=True,
+        )
+        result_url = reverse("catalog:payment-result", kwargs={"payment_id": payment.payment_id})
+        return redirect(f"{result_url}?{urlencode({'token': token})}")
 
 
 class PaymentResultView(DetailView):
@@ -32,6 +44,34 @@ class PaymentResultView(DetailView):
     slug_url_kwarg = "payment_id"
     context_object_name = "payment"
     template_name = "catalog/payment/result.html"
+
+    def get_queryset(self):
+        return super().get_queryset().select_related("order", "order__user")
+
+    def get_object(self, queryset=None):
+        from django.conf import settings
+        from django.core import signing
+
+        payment = super().get_object(queryset)
+        user = self.request.user
+
+        if user.is_authenticated and payment.order.user_id == user.pk:
+            return payment
+
+        token = self.request.GET.get("token", "")
+        try:
+            payload = signing.loads(
+                token,
+                salt="catalog.payment-result",
+                max_age=getattr(settings, "CATALOG_PAYMENT_RESULT_TOKEN_MAX_AGE", 900),
+            )
+        except signing.BadSignature as exc:
+            raise Http404 from exc
+
+        if not isinstance(payload, dict) or payload.get("payment_id") != payment.payment_id:
+            raise Http404
+
+        return payment
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

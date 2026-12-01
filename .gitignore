@@ -180,3 +180,4 @@ target/
 .zed/
 structure.py
 size.py
+*.patch

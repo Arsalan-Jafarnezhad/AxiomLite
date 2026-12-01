@@ -13,5 +13,11 @@
         </aside>
     </div>
     {% else %}<div class="rounded-3xl border border-base-300 bg-base-100 px-6 py-16 text-center"><span class="material-symbols-rounded text-6xl text-base-content/20">shopping_cart</span><h2 class="mt-3 text-xl font-black">Your cart is empty</h2><p class="mt-2 text-sm text-base-content/50">Browse the store and add products to get started.</p><a href="{% url 'catalog:storefront' %}" class="btn btn-primary mt-6">Explore products</a></div>{% endif %}
+    {% if coupon or coupon_error %}
+    <form method="post" action="{% url 'catalog:cart-coupon-remove' %}" class="mx-auto mt-4 max-w-6xl text-right">
+        {% csrf_token %}
+        <button class="btn btn-ghost btn-sm text-error">Remove discount code</button>
+    </form>
+    {% endif %}
 </main>
 {% endblock %}

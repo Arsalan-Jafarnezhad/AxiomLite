@@ -222,14 +222,23 @@ class Order(LifecycleModel, SoftDeletableModel, TimeStampedModel):
         Recomputes ``subtotal_amount`` and ``final_amount`` from live items.
         Call explicitly after adding / removing items, then ``save()``.
 
-        Items with a *different* currency are converted at face value (i.e.,
-        treated as if 1:1) — implement a currency-conversion service hook here
-        if your catalog needs true multi-currency cart support.
+        Every item must use the order's currency. Currency conversion is
+        deliberately not implicit: a future multi-currency implementation
+        should convert amounts through an explicit, auditable service.
         """
-        subtotal = sum(
-            (item.subtotal.amount for item in self.items.all()),
-            Decimal("0"),
-        )
+        items = list(self.items.all())
+        mismatched_currencies = sorted({
+            item.price_at_order.currency.code
+            for item in items
+            if item.price_at_order.currency.code != self.currency
+        })
+        if mismatched_currencies:
+            currencies = ", ".join(mismatched_currencies)
+            raise ValueError(
+                f"Order currency '{self.currency}' does not match item currency: {currencies}."
+            )
+
+        subtotal = sum((item.subtotal.amount for item in items), Decimal("0"))
         self.subtotal_amount = Money(subtotal, self.currency)
         self.final_amount = Money(
             max(Decimal("0"), subtotal - self.coupon_discount_amount.amount),

@@ -5,3 +5,4 @@ from .payment import Payment
 from .specs import RAM, CPU, GPU, HardDrive, Mouse, Keyboard
 
 from .inventory import StockReservation
+from .address import SavedAddress
