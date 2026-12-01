@@ -137,6 +137,7 @@ class PaymentAdmin(ModelAdmin):
                 "fields": (
                     "transaction_id",
                     "authority",
+                    "session_id",
                     "gateway_response",
                     "user_ip_address",
                     "attempt_number",

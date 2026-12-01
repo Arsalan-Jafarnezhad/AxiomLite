@@ -138,7 +138,7 @@
             </div>
 
             {% if has_search or status_choices %}
-                <form method="get" action="{{ request.path }}" class="flex w-full flex-col gap-2 sm:flex-row xl:max-w-3xl xl:justify-end">
+                <form method="get" action="{{ request.path }}" class="flex w-full flex-wrap items-center gap-2 xl:max-w-5xl xl:justify-end">
                     {% if has_search %}
                         <label class="relative min-w-0 flex-1">
                             <span class="sr-only">Search {{ model_label_plural|lower }}</span>
@@ -162,6 +162,14 @@
                         </label>
                     {% endif %}
 
+                    {% if order_filters %}
+                        <label class="min-w-0 sm:w-44"><span class="sr-only">Payment status</span><select name="payment_status" class="select select-bordered cl-filter-input w-full rounded-xl text-sm"><option value="">All payment states</option>{% for value, label in payment_status_choices %}<option value="{{ value }}" {% if payment_status|stringformat:"s" == value|stringformat:"s" %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+                        <label class="min-w-0 sm:w-44"><span class="sr-only">Shipment status</span><select name="shipment_status" class="select select-bordered cl-filter-input w-full rounded-xl text-sm"><option value="">All shipment states</option>{% for value, label in shipment_status_choices %}<option value="{{ value }}" {% if shipment_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+                        <label class="min-w-0 sm:w-36"><span class="sr-only">Invoice</span><select name="invoice" class="select select-bordered cl-filter-input w-full rounded-xl text-sm"><option value="">All invoices</option><option value="issued" {% if invoice_filter == "issued" %}selected{% endif %}>Invoice issued</option><option value="missing" {% if invoice_filter == "missing" %}selected{% endif %}>No invoice</option></select></label>
+                        <label class="min-w-0 sm:w-36"><span class="sr-only">Date from</span><input type="date" name="date_from" value="{{ date_from }}" class="input input-bordered cl-filter-input w-full rounded-xl text-sm" /></label>
+                        <label class="min-w-0 sm:w-36"><span class="sr-only">Date to</span><input type="date" name="date_to" value="{{ date_to }}" class="input input-bordered cl-filter-input w-full rounded-xl text-sm" /></label>
+                        <label class="min-w-0 sm:w-40"><span class="sr-only">Sort orders</span><select name="sort" class="select select-bordered cl-filter-input w-full rounded-xl text-sm"><option value="-created" {% if order_sort == "-created" %}selected{% endif %}>Newest first</option><option value="created" {% if order_sort == "created" %}selected{% endif %}>Oldest first</option><option value="-final_amount" {% if order_sort == "-final_amount" %}selected{% endif %}>Highest total</option><option value="final_amount" {% if order_sort == "final_amount" %}selected{% endif %}>Lowest total</option><option value="status" {% if order_sort == "status" %}selected{% endif %}>Status A–Z</option></select></label>
+                    {% endif %}
                     {% if request.GET.product %}<input type="hidden" name="product" value="{{ request.GET.product }}" />{% endif %}
                     {% if request.GET.order %}<input type="hidden" name="order" value="{{ request.GET.order }}" />{% endif %}
 
@@ -169,7 +177,7 @@
                         <span class="material-symbols-rounded text-lg" aria-hidden="true">search</span>
                         Apply
                     </button>
-                    {% if q or status or request.GET.product or request.GET.order %}
+                    {% if q or status or request.GET.product or request.GET.order or request.GET.payment_status or request.GET.shipment_status or request.GET.invoice or request.GET.date_from or request.GET.date_to %}
                         <a href="{% url list_url_name %}" class="btn btn-ghost min-h-[2.9rem] rounded-xl px-4 cl-focus-ring">Reset</a>
                     {% endif %}
                 </form>

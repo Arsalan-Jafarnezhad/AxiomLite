@@ -35,6 +35,16 @@ from catalog.views.experience import (
     CustomerPaymentReceiptView,
     StorefrontIndexView,
 )
+from catalog.views.fulfilment import (
+    InvoiceDetailView,
+    InvoiceGenerateView,
+    OrderNoteCreateView,
+    RefundReconcileView,
+    RefundRequestView,
+    ShipmentCreateView,
+    ShipmentEventCreateView,
+    ShippingWebhookView,
+)
 
 app_name = "catalog"
 
@@ -69,6 +79,14 @@ urlpatterns = [
     path("payments/mine/<str:payment_id>/receipt/", CustomerPaymentReceiptView.as_view(), name="customer-payment-receipt"),
     path("payments/zarinpal/callback/", ZarinPalCallbackView.as_view(), name="zarinpal-callback"),
     path("payments/result/<str:payment_id>/", PaymentResultView.as_view(), name="payment-result"),
+    path("shipping/webhooks/events/", ShippingWebhookView.as_view(), name="shipping-webhook"),
+    path("orders/<str:order_id>/shipments/add/", ShipmentCreateView.as_view(), name="shipment-create"),
+    path("orders/<str:order_id>/shipments/<int:shipment_id>/events/add/", ShipmentEventCreateView.as_view(), name="shipment-event-create"),
+    path("orders/<str:order_id>/payments/<str:payment_id>/refunds/add/", RefundRequestView.as_view(), name="refund-request"),
+    path("orders/<str:order_id>/refunds/<int:refund_id>/reconcile/", RefundReconcileView.as_view(), name="refund-reconcile"),
+    path("orders/<str:order_id>/invoice/", InvoiceGenerateView.as_view(), name="invoice-generate"),
+    path("orders/<str:order_id>/notes/add/", OrderNoteCreateView.as_view(), name="order-note-create"),
+    path("invoices/<str:invoice_number>/", InvoiceDetailView.as_view(), name="invoice-detail"),
     # ── Category ──────────────────────────────────────────────────────────
     path("categories/", views.CategoryListView.as_view(), name="category-list"),
     path("categories/add/", views.CategoryCreateView.as_view(), name="category-create"),

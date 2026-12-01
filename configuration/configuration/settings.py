@@ -998,7 +998,7 @@ ZARINPAL_SANDBOX = env_bool(
 ZARINPAL_MERCHANT_ID = env(
     "ZARINPAL_MERCHANT_ID",
 )
-
+ZARINPAL_TIMEOUT = env_int("ZARINPAL_TIMEOUT", 30)
 # The callback remains public; this short-lived token protects its result page.
 CATALOG_PAYMENT_RESULT_TOKEN_MAX_AGE = env_int(
     "CATALOG_PAYMENT_RESULT_TOKEN_MAX_AGE",
@@ -1008,3 +1008,20 @@ if CATALOG_PAYMENT_RESULT_TOKEN_MAX_AGE <= 0:
     raise ImproperlyConfigured(
         "CATALOG_PAYMENT_RESULT_TOKEN_MAX_AGE must be greater than zero."
     )
+
+# -----------------------------------------------------------------------------
+# Catalog fulfilment and financial operations
+# -----------------------------------------------------------------------------
+
+ZARINPAL_ACCESS_TOKEN = env("ZARINPAL_ACCESS_TOKEN")
+ZARINPAL_GRAPHQL_URL = env(
+    "ZARINPAL_GRAPHQL_URL",
+    "https://next.zarinpal.com/api/v4/graphql/",
+)
+ZARINPAL_GRAPHQL_TIMEOUT = env_int("ZARINPAL_GRAPHQL_TIMEOUT", 15)
+
+CATALOG_SHIPPING_WEBHOOK_SECRET = env("CATALOG_SHIPPING_WEBHOOK_SECRET")
+CATALOG_SHIPPING_WEBHOOK_MAX_BYTES = env_int(
+    "CATALOG_SHIPPING_WEBHOOK_MAX_BYTES",
+    64 * 1024,
+)

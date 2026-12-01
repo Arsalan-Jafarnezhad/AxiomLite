@@ -167,6 +167,9 @@ class CustomerOrderDetailView(BaseCustomerOrderDetailView):
             {"label": "Shipped", "complete": shipped, "date": order.shipped_at},
             {"label": "Delivered", "complete": delivered, "date": order.delivered_at},
         ]
+        context["shipments"] = order.shipments.prefetch_related("events")
+        context["refunds"] = order.refunds.select_related("payment")
+        context["invoice"] = getattr(order, "invoice", None)
         return context
 
 

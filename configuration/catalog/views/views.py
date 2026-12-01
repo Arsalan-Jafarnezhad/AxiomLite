@@ -35,7 +35,7 @@ from __future__ import annotations
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.db import transaction
-from django.db.models import Count, Sum
+from django.db.models import Count, Sum, Q
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.utils.timezone import now
@@ -47,6 +47,7 @@ from catalog.models.catalog import Category, Product, ProductComment
 from catalog.models.order import Order, OrderItem
 from catalog.models.discount import OffCode
 from catalog.models.payment import Payment
+from catalog.models.fulfilment import Shipment
 from catalog.models.specs import RAM, CPU, GPU, HardDrive, Mouse, Keyboard
 
 from catalog.forms import (
@@ -453,16 +454,64 @@ class OrderListView(GenericListView):
     lookup_kwarg = "order_id"
 
     def get_queryset(self):
-        qs = super().get_queryset().select_related("user", "off_code")
-        status = self.request.GET.get("status")
+        qs = super().get_queryset().select_related("user", "off_code", "invoice")
+        q = self.request.GET.get("q", "").strip()
+        status = self.request.GET.get("status", "")
+        payment_status = self.request.GET.get("payment_status", "")
+        shipment_status = self.request.GET.get("shipment_status", "")
+        invoice_filter = self.request.GET.get("invoice", "")
+        if q:
+            qs = qs.filter(
+                Q(order_id__icontains=q)
+                | Q(user__username__icontains=q)
+                | Q(user__email__icontains=q)
+                | Q(payments__payment_id__icontains=q)
+                | Q(payments__transaction_id__icontains=q)
+                | Q(shipments__tracking_number__icontains=q)
+            )
         if status:
             qs = qs.filter(status=status)
-        return qs
+        if payment_status:
+            qs = qs.filter(payments__status=payment_status)
+        if shipment_status:
+            qs = qs.filter(shipments__status=shipment_status)
+        if invoice_filter == "issued":
+            qs = qs.filter(invoice__isnull=False)
+        elif invoice_filter == "missing":
+            qs = qs.filter(invoice__isnull=True)
+
+        from django.utils.dateparse import parse_date
+        date_from = parse_date(self.request.GET.get("date_from", ""))
+        date_to = parse_date(self.request.GET.get("date_to", ""))
+        if date_from:
+            qs = qs.filter(created__date__gte=date_from)
+        if date_to:
+            qs = qs.filter(created__date__lte=date_to)
+
+        ordering = self.request.GET.get("sort", "-created")
+        allowed_ordering = {
+            "-created", "created", "order_id", "-order_id", "status", "-status",
+            "final_amount", "-final_amount",
+        }
+        if ordering not in allowed_ordering:
+            ordering = "-created"
+        return qs.distinct().order_by(ordering)
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["status_choices"] = Order.Status.choices
         ctx["status"] = self.request.GET.get("status", "")
+        ctx["has_search"] = True
+        ctx["q"] = self.request.GET.get("q", "")
+        ctx["order_filters"] = True
+        ctx["payment_status_choices"] = Payment.Status.choices
+        ctx["payment_status"] = self.request.GET.get("payment_status", "")
+        ctx["shipment_status_choices"] = Shipment.Status.choices
+        ctx["shipment_status"] = self.request.GET.get("shipment_status", "")
+        ctx["invoice_filter"] = self.request.GET.get("invoice", "")
+        ctx["date_from"] = self.request.GET.get("date_from", "")
+        ctx["date_to"] = self.request.GET.get("date_to", "")
+        ctx["order_sort"] = self.request.GET.get("sort", "-created")
         return ctx
 
 
@@ -496,6 +545,13 @@ class OrderDetailView(GenericDetailView):
         ctx["payments"] = self.object.payments.order_by("-attempt_number", "-created")
         ctx["payment"] = ctx["payments"].first()
         ctx["transitions"] = self.NEXT_TRANSITIONS.get(self.object.status, [])
+        ctx["shipments"] = self.object.shipments.prefetch_related("events")
+        ctx["refunds"] = self.object.refunds.select_related("payment", "requested_by")
+        ctx["notes"] = (
+            self.object.internal_notes.select_related("author")
+            if self.request.user.has_perm("catalog.view_ordernote") else []
+        )
+        ctx["invoice"] = getattr(self.object, "invoice", None)
         return ctx
 
 

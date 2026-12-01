@@ -161,6 +161,10 @@ class CheckoutService:
             transaction.on_commit(
                 lambda order_pk=order.pk: queue_order_notification(order_pk, "payment_success")
             )
+            from catalog.services.invoices import issue_paid_invoice_after_commit
+            transaction.on_commit(
+                lambda order_pk=order.pk: issue_paid_invoice_after_commit(order_pk)
+            )
             return order, None, True
 
         # Payment.amount is the exact gross amount submitted to the gateway.

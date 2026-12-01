@@ -220,6 +220,10 @@ class PaymentService:
                 transaction.on_commit(
                     lambda order_pk=order.pk: queue_order_notification(order_pk, "payment_success")
                 )
+                from catalog.services.invoices import issue_paid_invoice_after_commit
+                transaction.on_commit(
+                    lambda order_pk=order.pk: issue_paid_invoice_after_commit(order_pk)
+                )
             elif previous_order_status == Order.Status.PAID:
                 # A further successful attempt after the order is already paid
                 # may represent a second charge. Do not fulfil or deduct twice.

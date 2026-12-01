@@ -121,6 +121,12 @@ class Payment(LifecycleModel, SoftDeletableModel, TimeStampedModel):
         db_index=True,
         help_text=_("Zarinpal authority token."),
     )
+    session_id = models.CharField(
+        max_length=128,
+        blank=True,
+        default="",
+        help_text=_("ZarinPal transaction session ID required by its refund API."),
+    )
 
     attempt_number = models.PositiveSmallIntegerField(default=1)
     expires_at = models.DateTimeField(null=True, blank=True, db_index=True)

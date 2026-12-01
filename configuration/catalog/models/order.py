@@ -113,6 +113,11 @@ class Order(LifecycleModel, SoftDeletableModel, TimeStampedModel):
         CANCELLED       = 5, _("Cancelled")
         REFUNDED        = 6, _("Refunded")
 
+    class RefundStatus(models.TextChoices):
+        NONE = "NONE", _("No refund")
+        PARTIALLY_REFUNDED = "PARTIALLY_REFUNDED", _("Partially refunded")
+        REFUNDED = "REFUNDED", _("Refunded")
+
     # ── Identity ──────────────────────────────────────────────────────────────
     user     = models.ForeignKey(User, on_delete=models.PROTECT, related_name="orders")
     order_id = models.CharField(
@@ -134,6 +139,12 @@ class Order(LifecycleModel, SoftDeletableModel, TimeStampedModel):
     status = models.SmallIntegerField(
         choices=Status.choices,
         default=Status.PENDING_PAYMENT,
+    )
+    refund_status = models.CharField(
+        max_length=24,
+        choices=RefundStatus.choices,
+        default=RefundStatus.NONE,
+        db_index=True,
     )
 
     # ── Currency (single source of truth for the order) ───────────────────────
@@ -285,10 +296,8 @@ class Order(LifecycleModel, SoftDeletableModel, TimeStampedModel):
         )
 
     def mark_as_refunded(self) -> bool:
-        return self._transition(
-            (self.Status.DELIVERED, self.Status.SHIPPED),
-            self.Status.REFUNDED,
-        )
+        """Refuse status-only refunds; use the provider-backed RefundService."""
+        return False
 
     # ── Coupon application ────────────────────────────────────────────────────
 

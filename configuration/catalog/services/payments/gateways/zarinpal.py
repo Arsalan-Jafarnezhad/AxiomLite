@@ -125,8 +125,30 @@ class ZarinPalClient:
                 headers={"Accept": "application/json", "Content-Type": "application/json"},
                 timeout=httpx.Timeout(self.timeout, connect=min(5.0, self.timeout)),
             )
+        except (
+            httpx.ConnectError,
+            httpx.ConnectTimeout,
+            httpx.PoolTimeout,
+    ) as exc:
+            logger.warning(
+                "ZarinPal connection could not be established (%s): %s: %s",
+                endpoint,
+                type(exc).__name__,
+                exc,
+                exc_info=True,
+            )
+            return (
+                None,
+                None,
+                "Could not establish a connection to ZarinPal.",
+                False,
+            )
         except httpx.TimeoutException as exc:
-            logger.warning("ZarinPal request timed out (%s).", endpoint)
+            logger.warning(
+                "ZarinPal request timed out (%s): %s",
+                endpoint,
+                type(exc).__name__,
+            )
             return None, None, "Gateway request timed out; outcome is unknown.", True
         except httpx.TransportError as exc:
             logger.warning("ZarinPal transport failure (%s): %s", endpoint, exc.__class__.__name__)

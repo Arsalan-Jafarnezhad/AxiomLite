@@ -42,6 +42,7 @@ class OrderAdmin(ModelAdmin):
 
     list_filter = (
         "status",
+        "refund_status",
         "currency",
         "created",
         "modified",
@@ -71,6 +72,7 @@ class OrderAdmin(ModelAdmin):
     readonly_fields = (
         "order_id",
         "status",
+        "refund_status",
         "subtotal_amount",
         "coupon_discount_amount",
         "final_amount",
@@ -87,6 +89,7 @@ class OrderAdmin(ModelAdmin):
                     "order_id",
                     "user",
                     "status",
+                    "refund_status",
                     "currency",
                 )
             },
