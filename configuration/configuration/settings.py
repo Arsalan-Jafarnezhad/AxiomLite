@@ -949,12 +949,23 @@ QUESTIONS_SANITIZE_MARKDOWN = env_bool(
 
 QUESTIONS_EXECUTION_BACKEND = env(
     "QUESTIONS_EXECUTION_BACKEND",
-    "docker",
-)
+    "local" if DEBUG else "docker",
+).lower()
+
+if QUESTIONS_EXECUTION_BACKEND not in {"local", "docker"}:
+    raise ImproperlyConfigured(
+        "QUESTIONS_EXECUTION_BACKEND must be either 'local' or 'docker'."
+    )
+
+if QUESTIONS_EXECUTION_BACKEND == "local" and not DEBUG:
+    raise ImproperlyConfigured(
+        "The local Questions executor is development-only. "
+        "Use the Docker backend when DEBUG is disabled."
+    )
 
 QUESTIONS_PYTHON_IMAGE = env(
     "QUESTIONS_PYTHON_IMAGE",
-    "questions-python:3.14-sandbox",
+    "questions-python:3.15.2",
 )
 
 LAYA_URL = env(

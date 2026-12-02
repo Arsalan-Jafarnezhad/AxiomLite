@@ -1,18 +1,16 @@
-FROM questions-python:3.14
+FROM python:3.15.2-slim-bookworm
 
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_INDEX=1
 
 WORKDIR /workspace
 
-# The base image already switches to a non-root user, so explicitly go back
-# to root for the COPY/chmod -- otherwise chmod on a system path like
-# /usr/local/bin fails with "Operation not permitted".
-USER root
-
+# The official slim image starts as root. Prepare the entrypoint, then drop
+# privileges before the container starts executing untrusted submissions.
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod +x /usr/local/bin/entrypoint.sh
+RUN chmod 755 /usr/local/bin/entrypoint.sh
 
-USER runner
+USER 65534:65534
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
