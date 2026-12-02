@@ -1,4 +1,4 @@
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.contrib.auth import get_user_model
 
@@ -29,6 +29,7 @@ class QuestionUtilityTests(TestCase):
         self.assertIn("styles/weblog/markdown-editor.css", widget.media._css["all"])
 
 
+@override_settings(AXES_ENABLED=False)
 class SubmissionViewTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user("submitter@example.com", "password123")
@@ -43,17 +44,29 @@ class SubmissionViewTests(TestCase):
         submit_url = reverse("questions:submit", args=[self.question.slug])
         response = self.client.post(submit_url, {"code": "print(1)"})
         self.assertEqual(response.status_code, 302)
-        self.client.force_login(self.user)
+        self.client.force_login(
+            self.user,
+            backend="django.contrib.auth.backends.ModelBackend",
+        )
         response = self.client.post(submit_url, {"code": ""})
         self.assertEqual(response.status_code, 400)
 
     def test_valid_submission_redirects_and_detail_is_private_to_owner(self):
-        self.client.force_login(self.user)
+        self.client.force_login(
+            self.user,
+            backend="django.contrib.auth.backends.ModelBackend",
+        )
         response = self.client.post(reverse("questions:submit", args=[self.question.slug]), {"code": "print(1)"})
         self.assertEqual(response.status_code, 302)
         submission = Submission.objects.get(user=self.user, question=self.question)
         self.assertRedirects(response, reverse("questions:submission-detail", args=[submission.pk]))
-        self.client.force_login(self.other)
+        self.client.force_login(
+            self.other,
+            backend="django.contrib.auth.backends.ModelBackend",
+        )
         self.assertEqual(self.client.get(reverse("questions:submission-detail", args=[submission.pk])).status_code, 404)
-        self.client.force_login(self.user)
+        self.client.force_login(
+            self.user,
+            backend="django.contrib.auth.backends.ModelBackend",
+        )
         self.assertEqual(self.client.get(reverse("questions:submission-list")).status_code, 200)
