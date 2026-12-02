@@ -1,6 +1,14 @@
 from django.contrib import admin
 from unfold.admin import ModelAdmin
-from questions.models import Question, Language, Tag, TestCase, Submission, TestResult
+from questions.models import (
+    Question,
+    QuestionCategory,
+    Language,
+    Tag,
+    TestCase,
+    Submission,
+    TestResult,
+)
 from questions.forms.question import QuestionForm
 
 class TestCaseInline(admin.TabularInline):
@@ -11,13 +19,31 @@ class TestCaseInline(admin.TabularInline):
 @admin.register(Question)
 class QuestionAdmin(ModelAdmin):
     form = QuestionForm
-    list_display = ("title","difficulty","language","evaluation_type","evaluator","status","is_featured","created_at")
-    list_filter = ("status","difficulty","evaluation_type","language","is_featured")
-    search_fields = ("title","description","slug","language__name","tags__name")
-    autocomplete_fields = ("language","tags","created_by")
+    list_display = (
+        "title", "difficulty", "category", "language", "evaluation_type",
+        "evaluator", "status", "is_featured", "created_at",
+    )
+    list_filter = (
+        "status", "difficulty", "category", "evaluation_type", "language",
+        "is_featured",
+    )
+    search_fields = (
+        "title", "description", "slug", "category__name", "language__name",
+        "tags__name",
+    )
+    autocomplete_fields = ("category", "language", "tags", "created_by")
     readonly_fields = ("public_id","created_at","updated_at")
     inlines = [TestCaseInline]
     list_per_page = 30
+
+@admin.register(QuestionCategory)
+class QuestionCategoryAdmin(ModelAdmin):
+    list_display = ("name", "parent", "sort_order", "is_active", "updated_at")
+    list_filter = ("is_active",)
+    search_fields = ("name", "slug", "description")
+    autocomplete_fields = ("parent",)
+    list_editable = ("sort_order", "is_active")
+    list_per_page = 50
 
 @admin.register(Language)
 class LanguageAdmin(ModelAdmin):

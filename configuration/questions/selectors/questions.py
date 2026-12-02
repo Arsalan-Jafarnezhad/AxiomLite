@@ -6,7 +6,12 @@ from questions.models import Question, Submission
 def published_questions():
     return (
         Question.objects.published()
-        .select_related("language", "created_by")
+        .select_related(
+            "language",
+            "created_by",
+            "category",
+            "category__parent",
+        )
         .prefetch_related("tags")
     )
 
@@ -17,7 +22,12 @@ def question_for_user(slug, user=None):
     if user and user.is_staff:
         qs = (
             Question.objects.filter(slug=slug)
-            .select_related("language", "created_by")
+            .select_related(
+                "language",
+                "created_by",
+                "category",
+                "category__parent",
+            )
             .prefetch_related("tags")
         )
 

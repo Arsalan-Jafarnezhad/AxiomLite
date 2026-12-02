@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from questions.models import Language, Question, Submission, Tag, TestResult
+from questions.models import Language, Question, QuestionCategory, Submission, Tag, TestResult
 
 
 class LanguageSerializer(serializers.ModelSerializer):
@@ -15,8 +15,23 @@ class TagSerializer(serializers.ModelSerializer):
         fields = ["id", "name", "slug"]
 
 
+class QuestionCategorySerializer(serializers.ModelSerializer):
+    parent_slug = serializers.SlugRelatedField(
+        source="parent",
+        slug_field="slug",
+        read_only=True,
+        allow_null=True,
+    )
+    full_path = serializers.CharField(read_only=True)
+
+    class Meta:
+        model = QuestionCategory
+        fields = ["id", "name", "slug", "parent_slug", "full_path"]
+
+
 class QuestionListSerializer(serializers.ModelSerializer):
     language = LanguageSerializer(read_only=True)
+    category = QuestionCategorySerializer(read_only=True)
     tags = TagSerializer(many=True, read_only=True)
     user_status = serializers.SerializerMethodField()
     best_score = serializers.SerializerMethodField()
@@ -28,6 +43,7 @@ class QuestionListSerializer(serializers.ModelSerializer):
             "title",
             "slug",
             "difficulty",
+            "category",
             "language",
             "tags",
             "is_featured",

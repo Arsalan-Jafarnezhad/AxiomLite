@@ -8,7 +8,7 @@
   <a href="https://github.com/Arsalan-Jafarnezhad/AxiomLite">
     <img src="https://img.shields.io/badge/GitHub-AxiomLite-181717?logo=github" alt="GitHub">
   </a>
-  <img src="https://img.shields.io/badge/Version-0.3.1-2563EB" alt="Version 0.3.1">
+  <img src="https://img.shields.io/badge/Version-0.4.0-2563EB" alt="Version 0.4.0">
   <img src="https://img.shields.io/badge/Python-3.15.2-3776AB?logo=python&logoColor=white" alt="Python 3.15.2">
   <img src="https://img.shields.io/badge/Django-6.1.3%2B-092E20?logo=django&logoColor=white" alt="Django 6.1.3+">
   <img src="https://img.shields.io/badge/Django%20REST%20Framework-API-A30000?logo=django&logoColor=white" alt="Django REST Framework">
@@ -52,6 +52,12 @@ The project combines several systems that are commonly required by modern web ap
 * Responsive frontend styling with Tailwind CSS and DaisyUI
 
 The project is designed around a modular Django application structure so that individual systems can evolve independently.
+
+### Fulfilment and operations (0.4.0)
+
+The catalog supports carrier-neutral shipment tracking, signed carrier webhooks, provider-backed partial/full ZarinPal refunds with reconciliation, printable invoice snapshots, advanced order filters, and private staff order notes.
+
+See [`docs/catalog/fulfilment.md`](docs/catalog/fulfilment.md) for setup and operational details. ZarinPal refunds require a configured access token and the transaction `session_id`; unknown refund outcomes must be reconciled before another request is made.
 
 ---
 

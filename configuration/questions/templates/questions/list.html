@@ -76,7 +76,7 @@
                                     <span class="material-symbols-rounded text-[20px]">tune</span>
                                     <h2 class="font-semibold">Filters</h2>
                                 </div>
-                                {% if query or request.GET.difficulty or request.GET.language or request.GET.tag %}
+                                {% if query or request.GET.difficulty or request.GET.language or request.GET.tag or request.GET.category %}
                                     <a href="{% url 'questions:question-list' %}"
                                        class="text-xs font-medium text-primary hover:underline">Clear all</a>
                                 {% endif %}
@@ -120,6 +120,16 @@
                                     {% endfor %}
                                 </select>
                             </div>
+                            <!-- Category -->
+                            <div>
+                                <label class="mb-2 block text-xs font-semibold uppercase tracking-wide text-base-content/50">Category</label>
+                                <select name="category" class="select select-bordered w-full">
+                                    <option value="">All categories</option>
+                                    {% for item in categories %}
+                                        <option value="{{ item.slug }}" {% if selected_category.slug == item.slug %}selected{% endif %}>{{ item.full_path }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
                             <button type="submit" class="btn btn-primary w-full">Apply filters</button>
                         </form>
                     </div>
@@ -159,6 +169,9 @@
                                 {% if request.GET.tag %}
                                     <input type="hidden" name="tag" value="{{ request.GET.tag }}">
                                 {% endif %}
+                                {% if request.GET.category %}
+                                    <input type="hidden" name="category" value="{{ request.GET.category }}">
+                                {% endif %}
                                 <select name="sort"
                                         class="select select-bordered select-sm"
                                         onchange="this.form.submit()"
@@ -177,7 +190,7 @@
                         </div>
                     </div>
                     <!-- Active filters -->
-                    {% if request.GET.difficulty or request.GET.language or request.GET.tag %}
+                    {% if request.GET.difficulty or request.GET.language or request.GET.tag or selected_category %}
                         <div class="mb-4 flex flex-wrap items-center gap-2">
                             <span class="text-xs font-medium text-base-content/50">Active filters:</span>
                             {% if request.GET.difficulty %}
@@ -198,6 +211,13 @@
                                 <a href="?q={{ query|urlencode }}&difficulty={{ request.GET.difficulty }}&language={{ request.GET.language }}"
                                    class="badge badge-primary badge-outline gap-1 px-3 py-3">
                                     {{ request.GET.tag }}
+                                    <span class="material-symbols-rounded text-[15px]">close</span>
+                                </a>
+                            {% endif %}
+                            {% if selected_category %}
+                                <a href="?q={{ query|urlencode }}&difficulty={{ request.GET.difficulty }}&language={{ request.GET.language }}&tag={{ request.GET.tag }}"
+                                   class="badge badge-primary badge-outline gap-1 px-3 py-3">
+                                    {{ selected_category.name }}
                                     <span class="material-symbols-rounded text-[15px]">close</span>
                                 </a>
                             {% endif %}
@@ -240,6 +260,9 @@
                                                 <div class="min-w-0 flex-1">
                                                     <h2 class="truncate font-semibold transition-colors group-hover:text-primary">{{ question.title }}</h2>
                                                     <div class="mt-2 flex flex-wrap gap-1.5">
+                                                        {% if question.category %}
+                                                            <span class="badge badge-primary badge-outline badge-sm">{{ question.category.name }}</span>
+                                                        {% endif %}
                                                         {% for tag in question.tags.all %}
                                                             <span class="badge badge-ghost badge-sm font-normal">{{ tag.name }}</span>
                                                         {% endfor %}
@@ -339,7 +362,7 @@
                                     </p>
                                     <div class="join">
                                         {% if questions.has_previous %}
-                                            <a href="?page={{ questions.previous_page_number }}&q={{ query|urlencode }}&difficulty={{ request.GET.difficulty }}&language={{ request.GET.language }}&tag={{ request.GET.tag }}"
+                                            <a href="?page={{ questions.previous_page_number }}&q={{ query|urlencode }}&difficulty={{ request.GET.difficulty }}&language={{ request.GET.language }}&tag={{ request.GET.tag }}&category={{ request.GET.category }}"
                                                class="btn btn-sm join-item"
                                                aria-label="Previous page">
                                                 <span class="material-symbols-rounded text-[18px]">chevron_left</span>
@@ -351,7 +374,7 @@
                                         {% endif %}
                                         <span class="btn btn-sm join-item pointer-events-none">{{ questions.number }}</span>
                                         {% if questions.has_next %}
-                                            <a href="?page={{ questions.next_page_number }}&q={{ query|urlencode }}&difficulty={{ request.GET.difficulty }}&language={{ request.GET.language }}&tag={{ request.GET.tag }}"
+                                            <a href="?page={{ questions.next_page_number }}&q={{ query|urlencode }}&difficulty={{ request.GET.difficulty }}&language={{ request.GET.language }}&tag={{ request.GET.tag }}&category={{ request.GET.category }}"
                                                class="btn btn-sm join-item"
                                                aria-label="Next page">
                                                 <span class="material-symbols-rounded text-[18px]">chevron_right</span>
@@ -412,6 +435,15 @@
                         {% for item in tags %}
                             <option value="{{ item.slug }}"
                                     {% if request.GET.tag == item.slug %}selected{% endif %}>{{ item.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="mb-2 block text-sm font-medium">Category</label>
+                    <select name="category" class="select select-bordered w-full">
+                        <option value="">All categories</option>
+                        {% for item in categories %}
+                            <option value="{{ item.slug }}" {% if selected_category.slug == item.slug %}selected{% endif %}>{{ item.full_path }}</option>
                         {% endfor %}
                     </select>
                 </div>

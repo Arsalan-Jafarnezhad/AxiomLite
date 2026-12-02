@@ -6,7 +6,7 @@ from django.shortcuts import render
 from django.views import View
 
 from questions.constants import Difficulty
-from questions.models import Language, Question, Submission, Tag
+from questions.models import Language, Question, QuestionCategory, Submission, Tag
 from questions.selectors.questions import (
     annotate_user_status,
     published_questions,
@@ -28,6 +28,7 @@ class QuestionListView(View):
         query = self.request.GET.get("q", "").strip()
         difficulty = self.request.GET.get("difficulty")
         language = self.request.GET.get("language")
+        category = self.request.GET.get("category")
         tag = self.request.GET.get("tag")
         sort = self.request.GET.get("sort", "newest")
 
@@ -39,6 +40,18 @@ class QuestionListView(View):
 
         if language:
             qs = qs.filter(language__slug=language)
+
+        if category:
+            selected_category = QuestionCategory.objects.filter(
+                slug=category,
+                is_active=True,
+            ).first()
+            if selected_category:
+                qs = qs.filter(
+                    category__in=selected_category.get_descendants(include_self=True),
+                )
+            else:
+                qs = qs.none()
 
         if tag:
             qs = qs.filter(tags__slug=tag)
@@ -62,6 +75,13 @@ class QuestionListView(View):
 
         return {
             "questions": page,
+            "categories": QuestionCategory.objects.filter(
+                is_active=True,
+            ).select_related("parent"),
+            "selected_category": QuestionCategory.objects.filter(
+                slug=self.request.GET.get("category", ""),
+                is_active=True,
+            ).first(),
             "languages": Language.objects.filter(is_active=True),
             "tags": Tag.objects.all(),
             "query": query,

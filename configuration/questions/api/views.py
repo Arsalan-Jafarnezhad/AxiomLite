@@ -9,7 +9,7 @@ from questions.api.serializers import (
     SubmissionCreateSerializer,
     SubmissionSerializer,
 )
-from questions.models import Question, Submission, TestResult
+from questions.models import Question, QuestionCategory, Submission, TestResult
 from questions.selectors.questions import annotate_user_status, published_questions
 from questions.services.submission import create_submission
 
@@ -22,6 +22,7 @@ class QuestionListAPIView(generics.ListAPIView):
         queryset = annotate_user_status(published_questions(), self.request.user)
         query = self.request.query_params.get("q")
         difficulty = self.request.query_params.get("difficulty")
+        category = self.request.query_params.get("category")
         language = self.request.query_params.get("language")
         tag = self.request.query_params.get("tag")
 
@@ -33,6 +34,17 @@ class QuestionListAPIView(generics.ListAPIView):
             queryset = queryset.filter(language__slug=language)
         if tag:
             queryset = queryset.filter(tags__slug=tag)
+        if category:
+            selected_category = QuestionCategory.objects.filter(
+                slug=category,
+                is_active=True,
+            ).first()
+            if selected_category:
+                queryset = queryset.filter(
+                    category__in=selected_category.get_descendants(include_self=True),
+                )
+            else:
+                queryset = queryset.none()
 
         return queryset
 

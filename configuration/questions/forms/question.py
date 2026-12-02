@@ -5,7 +5,22 @@ from questions.models import Question, TestCase
 class QuestionForm(forms.ModelForm):
     class Meta:
         model = Question
-        fields = ["title","slug","description","difficulty","language","tags","status","evaluation_type","evaluator","created_by","is_featured","sort_order","published_at"]
+        fields = [
+            "title",
+            "slug",
+            "description",
+            "difficulty",
+            "category",
+            "language",
+            "tags",
+            "status",
+            "evaluation_type",
+            "evaluator",
+            "created_by",
+            "is_featured",
+            "sort_order",
+            "published_at",
+        ]
         widgets = {"description": QuestionMarkdownWidget(attrs={"rows": 28})}
 
     def clean(self):

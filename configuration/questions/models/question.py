@@ -13,6 +13,13 @@ class Question(SoftDeleteModel):
     slug = models.SlugField(max_length=240, unique=True, blank=True)
     description = models.TextField()
     difficulty = models.CharField(max_length=10, choices=Difficulty.choices, db_index=True)
+    category = models.ForeignKey(
+        "questions.QuestionCategory",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="questions",
+    )
     language = models.ForeignKey(
         "questions.Language",
         on_delete=models.PROTECT,

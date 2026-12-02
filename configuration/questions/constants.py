@@ -2,10 +2,11 @@ from decimal import Decimal
 from django.db import models
 
 class Difficulty(models.TextChoices):
+    VERY_EASY = "very_easy", "Very easy"
     EASY = "easy", "Easy"
     MEDIUM = "medium", "Medium"
     HARD = "hard", "Hard"
-    EXPERT = "expert", "Expert"
+    CHALLENGE = "challenge", "Challenge"
 
 class QuestionStatus(models.TextChoices):
     DRAFT = "draft", "Draft"

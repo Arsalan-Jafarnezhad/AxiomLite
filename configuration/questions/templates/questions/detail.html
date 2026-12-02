@@ -38,6 +38,9 @@
                             {% else %}
                                 <span class="badge badge-outline px-3 py-3">{{ question.get_difficulty_display }}</span>
                             {% endif %}
+                            {% if question.category %}
+                                <span class="badge badge-primary badge-outline gap-1.5 px-3 py-3">{{ question.category.name }}</span>
+                            {% endif %}
                             <!-- Language -->
                             <span class="badge badge-ghost gap-1.5 px-3 py-3">
                                 <span class="material-symbols-rounded text-[16px]">terminal</span>
@@ -326,6 +329,10 @@
                             <div class="flex items-center justify-between px-5 py-3.5">
                                 <span class="text-sm text-base-content/50">Difficulty</span>
                                 <span class="text-sm font-medium">{{ question.get_difficulty_display }}</span>
+                            </div>
+                            <div class="flex items-center justify-between px-5 py-3.5">
+                                <span class="text-sm text-base-content/50">Category</span>
+                                <span class="text-sm font-medium">{{ question.category.name|default:"—" }}</span>
                             </div>
                             <div class="flex items-center justify-between px-5 py-3.5">
                                 <span class="text-sm text-base-content/50">Language</span>

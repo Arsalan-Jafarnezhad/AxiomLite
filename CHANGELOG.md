@@ -4,6 +4,23 @@ All notable changes to this project are documented here.
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-01
+
+### Added
+
+- Carrier-neutral shipment records, tracking timelines, signed HMAC webhook ingestion, and duplicate/out-of-order event protection.
+- Provider-backed ZarinPal refund requests with local idempotency, partial refunds, immutable audit records, and explicit status reconciliation.
+- Automatic paid-order invoice snapshots, staff invoice generation, and printable customer invoices.
+- Advanced order search and filters for payment state, shipment state, invoice presence, and date range.
+- Private staff order notes and a consolidated fulfilment/finance operations panel.
+
+### Security
+
+- Refund submission requires a configured ZarinPal GraphQL access token and a transaction session ID; ambiguous refund outcomes are blocked from resubmission until reconciled.
+- Carrier webhook callbacks require HMAC-SHA256 signatures and stable provider event IDs.
+
+---
+
 ## [0.3.1] - 2026-12-01
 
 ### Added
@@ -85,6 +102,6 @@ Future releases follow Semantic Versioning:
 - **MINOR**: backward-compatible functionality (`0.x.0` → `0.(x+1).0`).
 - **MAJOR**: incompatible changes (`x.0.0` → `(x+1).0.0`).
 
-The current development version is `0.1.0`, recorded in the root `VERSION` file. All changes above are staged under `[Unreleased]` and will be moved into a versioned release heading when the first formal release is made.
+The current development version is `0.4.0`, recorded in the root `VERSION` file. Released changes are listed under their version heading; active work remains under `[Unreleased]`.
 
 Do not modify Git history to assign versions to old commits. Git tags are the authoritative release identifiers. The initial release tag `v0.1.0` must be created explicitly by a maintainer; it is not created automatically.
