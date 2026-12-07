@@ -15,7 +15,7 @@ RUN apt-get update \
         netcat-traditional \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements/production.txt .
+COPY requirements/production.txt requirements/production.txt
 
 RUN pip install --no-cache-dir -r requirements/production.txt
 
@@ -25,6 +25,8 @@ RUN useradd --create-home --shell /bin/bash app \
     && chown -R app:app /app
 USER app
 
+# manage.py and the configuration Python package live under src/.
+WORKDIR /app/src
 EXPOSE 8000
 
 CMD ["gunicorn", "configuration.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--timeout", "120"]

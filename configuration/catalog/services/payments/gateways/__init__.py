@@ -1,1 +1,0 @@
-"""External payment gateway adapters."""

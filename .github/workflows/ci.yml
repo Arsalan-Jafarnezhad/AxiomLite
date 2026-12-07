@@ -12,6 +12,9 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      SECRET_KEY: ci-only-secret-key-not-for-production
+      DEBUG: "True"
     services:
       redis:
         image: redis:7-alpine
@@ -32,9 +35,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements/development.txt
       - name: Django system checks
-        run: python configuration/manage.py check
+        run: python src/manage.py check
       - name: Run test suite
-        working-directory: configuration
+        working-directory: src
         env:
           DJANGO_SETTINGS_MODULE: configuration.settings
           SENTRY_SKIP: "True"

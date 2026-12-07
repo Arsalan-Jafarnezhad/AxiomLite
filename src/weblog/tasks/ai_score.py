@@ -18,27 +18,34 @@ logger = logging.getLogger(__name__)
 
 @shared_task(
     bind=True,
-    autoretry_for=(Exception,),
+    # autoretry_for=(Exception,),
     retry_backoff=True,
+    retry_backoff_max=300,
+    retry_jitter=True,
     retry_kwargs={"max_retries": 5},
     acks_late=True,
+    reject_on_worker_lost=True,
+    queue="weblog-ai",
 )
 def analyze_article_ai_score(self, article_pk: int) -> dict | None:
-    """Asynchronously compute the AI score and analysis for an article.
+    """Analyze the latest article revision without blocking article saves.
 
-    Runs the LLM (qwen3.8-9b-distill via LM Studio) outside of the request
-    cycle so article saves stay fast. Updates only the AI fields via a
-    queryset update to avoid re-triggering this task from ``Article.save()``.
+    The content comparison in the final UPDATE is a compare-and-set guard:
+    an inference result is never written if the article changed while the
+    model was working. Raising on a stale result lets Celery retry against
+    the latest revision instead of silently losing the analysis.
     """
     try:
-        article = Article.objects.get(pk=article_pk)
+        article = Article.objects.only("pk", "content").get(pk=article_pk)
     except Article.DoesNotExist:
         logger.warning("Cannot run AI analysis; article does not exist: %s", article_pk)
         return None
 
     analyzer = LLMArticleAnalyzer(
         model=getattr(settings, "LM_STUDIO_MODEL", "empero-ai/qwen3.8-9b-distill"),
-        timeout=getattr(settings, "LM_STUDIO_TIMEOUT", 30),
+        timeout=getattr(settings, "LM_STUDIO_TIMEOUT", 240),
+        base_url=getattr(settings, "LM_STUDIO_BASE_URL", None),
+        api_key=getattr(settings, "LM_STUDIO_API_KEY", None),
     )
     images = MarkdownAnalysis().images(article.content)
 
@@ -50,11 +57,19 @@ def analyze_article_ai_score(self, article_pk: int) -> dict | None:
         )
         raise
 
-    Article.objects.filter(pk=article_pk).update(
+    updated = Article.objects.filter(
+        pk=article_pk,
+        content=article.content,
+    ).update(
         ai_score=result.score,
         ai_analysis=asdict(result),
         ai_analyzed_at=timezone.now(),
     )
+    if not updated:
+        raise RuntimeError(
+            f"Article {article_pk} changed during AI analysis; retrying latest revision."
+        )
+
     logger.info(
         "AI analysis completed for article %s: score=%s", article_pk, result.score
     )

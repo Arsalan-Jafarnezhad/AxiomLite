@@ -817,6 +817,11 @@ LM_STUDIO_BASE_URL = env(
     "http://127.0.0.1:1234/v1",
 )
 
+LM_STUDIO_API_KEY = env(
+    "LM_STUDIO_API_KEY",
+    "lm-studio",
+)
+
 LM_STUDIO_MODEL = env(
     "LM_STUDIO_MODEL",
     "empero-ai/qwen3.8-9b-distill",
@@ -824,7 +829,7 @@ LM_STUDIO_MODEL = env(
 
 LM_STUDIO_TIMEOUT = env_int(
     "LM_STUDIO_TIMEOUT",
-    30,
+    240,
 )
 
 LM_STUDIO_MAX_IMAGES = env_int(
@@ -850,6 +855,7 @@ CELERY_RESULT_BACKEND = env(
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_ENABLE_UTC = USE_TZ

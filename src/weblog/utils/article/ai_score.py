@@ -1,11 +1,40 @@
-# weblog/utils/article/ai_score.py
-
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 
 from openai import OpenAI
+
+
+def extract_json_object(content: str | None) -> dict:
+    """Extract a JSON object from raw JSON or a Markdown-fenced response."""
+    if not content or not content.strip():
+        raise ValueError("LM Studio returned an empty response.")
+
+    content = content.strip()
+
+    fenced_match = re.search(
+        r"```(?:json)?\s*(.*?)\s*```",
+        content,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    if fenced_match:
+        content = fenced_match.group(1).strip()
+
+    json_start = content.find("{")
+    if json_start == -1:
+        raise ValueError("LM Studio did not return a JSON object.")
+
+    try:
+        result, _ = json.JSONDecoder().raw_decode(content[json_start:])
+    except json.JSONDecodeError as exc:
+        raise ValueError("LM Studio returned invalid JSON.") from exc
+
+    if not isinstance(result, dict):
+        raise ValueError("LM Studio response must be a JSON object.")
+
+    return result
 
 
 @dataclass(slots=True)
@@ -30,13 +59,17 @@ class LLMArticleAnalyzer:
     def __init__(
         self,
         model: str,
-        timeout: float = 30.0,
+        timeout: float = 240.0,
+        base_url: str | None = None,
+        api_key: str | None = None,
     ) -> None:
         self.model = model
         self.client = OpenAI(
-            base_url=self.BASE_URL,
-            api_key=self.API_KEY,
+            base_url=base_url or self.BASE_URL,
+            api_key=api_key or self.API_KEY,
             timeout=timeout,
+            # Celery owns retries; avoid nested SDK retries for long inference.
+            max_retries=0,
         )
 
     def analyze(
@@ -46,6 +79,8 @@ class LLMArticleAnalyzer:
     ) -> LLMArticleAnalysis:
         images = images or []
 
+        # Keep this as a flat list of message dictionaries. Do not wrap this
+        # list in another pair of brackets: LM Studio expects [{role, content}, ...].
         response = self.client.chat.completions.create(
             model=self.model,
             messages=[
@@ -55,24 +90,16 @@ class LLMArticleAnalyzer:
                 },
                 {
                     "role": "user",
-                    "content": self._build_user_prompt(
-                        markdown,
-                        images,
-                    ),
+                    "content": self._build_user_prompt(markdown, images),
                 },
             ],
-            response_format=self._response_format(),
-            temperature=0.1,
             max_tokens=1000,
+            temperature=0.1,
             stream=False,
         )
 
         content = response.choices[0].message.content
-
-        if not content:
-            raise ValueError("LM Studio returned an empty response.")
-
-        return self._parse_result(json.loads(content))
+        return self._parse_result(extract_json_object(content))
 
     @staticmethod
     def _system_prompt() -> str:
@@ -85,7 +112,6 @@ The score must represent ARTICLE QUALITY, not popularity,
 author reputation, number of views, or engagement.
 
 Evaluate:
-
 - usefulness and completeness
 - clarity
 - organization
@@ -104,7 +130,27 @@ Evaluate:
 
 Do not reward Markdown features merely because they exist.
 
-Return only the requested JSON structure.
+Return exactly one valid JSON object. Do not use Markdown fences,
+explanations, reasoning, or any text outside the JSON object.
+
+The JSON object must contain these fields:
+{
+  "score": 0,
+  "content_quality": 0,
+  "structure_quality": 0,
+  "readability": 0,
+  "writing_quality": 0,
+  "markdown_quality": 0,
+  "image_quality": 0,
+  "strengths": [],
+  "weaknesses": [],
+  "suggestions": [],
+  "image_analysis": []
+}
+
+All score fields must be integers between 0 and 100.
+All list fields must contain strings.
+Return only the JSON object.
 """.strip()
 
     @staticmethod
@@ -113,7 +159,7 @@ Return only the requested JSON structure.
         images: list[dict],
     ) -> str:
         image_information = "\n".join(
-            f"- URL: {image.get('src', '')}\n" f"  Alt: {image.get('alt', '')}"
+            f"- URL: {image.get('src', '')}\n  Alt: {image.get('alt', '')}"
             for image in images
         )
 
@@ -132,7 +178,6 @@ Analyze this article.
 {image_information}
 
 Important:
-
 - Score from 0 to 100.
 - Do not invent information about images.
 - Evaluate only information reasonably available.
@@ -140,109 +185,42 @@ Important:
 """.strip()
 
     @staticmethod
-    def _response_format() -> dict:
-        return {
-            "type": "json_schema",
-            "json_schema": {
-                "name": "article_analysis",
-                "strict": True,
-                "schema": {
-                    "type": "object",
-                    "properties": {
-                        "score": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 100,
-                        },
-                        "content_quality": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 100,
-                        },
-                        "structure_quality": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 100,
-                        },
-                        "readability": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 100,
-                        },
-                        "writing_quality": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 100,
-                        },
-                        "markdown_quality": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 100,
-                        },
-                        "image_quality": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 100,
-                        },
-                        "strengths": {
-                            "type": "array",
-                            "items": {"type": "string"},
-                            "maxItems": 8,
-                        },
-                        "weaknesses": {
-                            "type": "array",
-                            "items": {"type": "string"},
-                            "maxItems": 8,
-                        },
-                        "suggestions": {
-                            "type": "array",
-                            "items": {"type": "string"},
-                            "maxItems": 8,
-                        },
-                        "image_analysis": {
-                            "type": "array",
-                            "items": {"type": "string"},
-                            "maxItems": 8,
-                        },
-                    },
-                    "required": [
-                        "score",
-                        "content_quality",
-                        "structure_quality",
-                        "readability",
-                        "writing_quality",
-                        "markdown_quality",
-                        "image_quality",
-                        "strengths",
-                        "weaknesses",
-                        "suggestions",
-                        "image_analysis",
-                    ],
-                    "additionalProperties": False,
-                },
-            },
-        }
-
-    @staticmethod
     def _parse_result(data: dict) -> LLMArticleAnalysis:
-        score = data["score"]
+        score_fields = (
+            "score",
+            "content_quality",
+            "structure_quality",
+            "readability",
+            "writing_quality",
+            "markdown_quality",
+            "image_quality",
+        )
+        list_fields = (
+            "strengths",
+            "weaknesses",
+            "suggestions",
+            "image_analysis",
+        )
 
-        if not isinstance(score, int):
-            raise ValueError("LLM score must be an integer.")
+        validated_scores: dict[str, int] = {}
+        for field in score_fields:
+            value = data.get(field)
+            if isinstance(value, bool) or not isinstance(value, int):
+                raise ValueError(f"LLM field '{field}' must be an integer.")
+            if not 0 <= value <= 100:
+                raise ValueError(f"LLM field '{field}' must be between 0 and 100.")
+            validated_scores[field] = value
 
-        if not 0 <= score <= 100:
-            raise ValueError("LLM score must be between 0 and 100.")
+        validated_lists: dict[str, list[str]] = {}
+        for field in list_fields:
+            value = data.get(field)
+            if not isinstance(value, list) or not all(
+                isinstance(item, str) for item in value
+            ):
+                raise ValueError(f"LLM field '{field}' must be a list of strings.")
+            validated_lists[field] = value
 
         return LLMArticleAnalysis(
-            score=score,
-            content_quality=data["content_quality"],
-            structure_quality=data["structure_quality"],
-            readability=data["readability"],
-            writing_quality=data["writing_quality"],
-            markdown_quality=data["markdown_quality"],
-            image_quality=data["image_quality"],
-            strengths=data["strengths"],
-            weaknesses=data["weaknesses"],
-            suggestions=data["suggestions"],
-            image_analysis=data["image_analysis"],
+            **validated_scores,
+            **validated_lists,
         )

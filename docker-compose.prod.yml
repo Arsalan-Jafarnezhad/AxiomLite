@@ -141,6 +141,47 @@ services:
         delay: 5s
         max_attempts: 3
 
+  celery-ai-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: >
+      sh -c "python manage.py wait_for_db &&
+             celery -A configuration worker --pool=solo --concurrency=1 --queues=weblog-ai --prefetch-multiplier=1 --loglevel=INFO"
+    volumes:
+      - media_volume:/app/media
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      - REDIS_CACHE_URL=redis://:${REDIS_PASSWORD}@redis:6379/0
+      - CELERY_BROKER_URL=redis://:${REDIS_PASSWORD}@redis:6379/1
+      - CELERY_RESULT_BACKEND=redis://:${REDIS_PASSWORD}@redis:6379/2
+      - DEBUG=0
+      - SECRET_KEY=${SECRET_KEY}
+      - LM_STUDIO_BASE_URL=${LM_STUDIO_BASE_URL:-http://host.docker.internal:1234/v1}
+      - LM_STUDIO_API_KEY=${LM_STUDIO_API_KEY:-lm-studio}
+      - LM_STUDIO_MODEL=${LM_STUDIO_MODEL:-empero-ai/qwen3.8-9b-distill}
+      - LM_STUDIO_TIMEOUT=${LM_STUDIO_TIMEOUT:-240}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - shopping-network
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 256M
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+
   celery-beat:
     build:
       context: .

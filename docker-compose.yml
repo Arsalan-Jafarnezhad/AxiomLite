@@ -151,6 +151,37 @@ services:
             - ".env"
             - ".env.local"
 
+  celery-ai-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: shopping-website-celery-ai-worker
+    command: >
+      sh -c "python manage.py wait_for_db &&
+             celery -A configuration worker --pool=solo --concurrency=1 --queues=weblog-ai --prefetch-multiplier=1 --loglevel=INFO"
+    volumes:
+      - .:/app
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-shopping_website}
+      - REDIS_CACHE_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/1
+      - CELERY_RESULT_BACKEND=redis://redis:6379/2
+      - DEBUG=1
+      - SECRET_KEY=${SECRET_KEY:-django-insecure-dev-key-change-in-production}
+      - LM_STUDIO_BASE_URL=${LM_STUDIO_DOCKER_BASE_URL:-http://host.docker.internal:1234/v1}
+      - LM_STUDIO_API_KEY=${LM_STUDIO_API_KEY:-lm-studio}
+      - LM_STUDIO_MODEL=${LM_STUDIO_MODEL:-empero-ai/qwen3.8-9b-distill}
+      - LM_STUDIO_TIMEOUT=${LM_STUDIO_TIMEOUT:-240}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - shopping-network
+
   celery-beat:
     build:
       context: .
