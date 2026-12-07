@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from accounts.models.soft_delete import SoftDeleteModel
 from weblog.managers.article import ArticleManager
-from weblog.utils.article.analyzer import ArticleAnalyzer
+from weblog.utils.article.offline_score import analyze_article_score
 from weblog.utils.reading_time import reading_time
 from weblog.utils.upload_paths import article_cover_path
 from weblog.utils.slug import unique_slug
@@ -196,15 +196,12 @@ class Article(SoftDeleteModel):
         # Calculate word count
         self.word_count = len(self.content.split()) if self.content else 0
 
-        analyzer = ArticleAnalyzer()
+        # Offline score is fast and deterministic; compute it synchronously.
+        self.score = analyze_article_score(self.content)
 
-        self.score, self.ai_score, ai_result = analyzer.analyze(self.content)
-        if ai_result is not None:
-            self.ai_score = ai_result["score"]
-            self.ai_analysis = ai_result
-            self.ai_analyzed_at = timezone.now()
-
-        elif content_changed:
+        # AI analysis runs asynchronously via Celery. Clear stale AI data when
+        # content changes so the next task run re-analyzes the article.
+        if content_changed:
             self.ai_score = None
             self.ai_analysis = None
             self.ai_analyzed_at = None
@@ -214,6 +211,12 @@ class Article(SoftDeleteModel):
         )
 
         super().save(*args, **kwargs)
+
+        # Trigger async AI score analysis so article saves stay fast.
+        if content_changed:
+            from weblog.tasks.ai_score import analyze_article_ai_score
+
+            analyze_article_ai_score.delay(self.pk)
 
         old_points = old_score if old_is_published else 0
         new_points = self.score if new_is_published else 0

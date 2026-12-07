@@ -819,7 +819,7 @@ LM_STUDIO_BASE_URL = env(
 
 LM_STUDIO_MODEL = env(
     "LM_STUDIO_MODEL",
-    "empero-ai/qwen3.8-2b-distill",
+    "empero-ai/qwen3.8-9b-distill",
 )
 
 LM_STUDIO_TIMEOUT = env_int(
