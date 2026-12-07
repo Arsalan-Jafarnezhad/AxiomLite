@@ -1,0 +1,151 @@
+
+<style>
+    .catalog-data-table-wrap {
+        scrollbar-color: color-mix(in srgb, var(--color-base-content) 24%, transparent) transparent;
+        scrollbar-width: thin;
+    }
+
+    .catalog-data-table-wrap::-webkit-scrollbar {
+        height: .55rem;
+    }
+
+    .catalog-data-table-wrap::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .catalog-data-table-wrap::-webkit-scrollbar-thumb {
+        border: 2px solid transparent;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--color-base-content) 22%, transparent);
+        background-clip: padding-box;
+    }
+
+    .catalog-data-table thead th {
+        border-bottom: 1px solid color-mix(in srgb, var(--color-base-content) 10%, transparent);
+        background: color-mix(in srgb, var(--color-base-200) 72%, var(--color-base-100));
+        color: color-mix(in srgb, var(--color-base-content) 58%, transparent);
+        font-size: .67rem;
+        font-weight: 850;
+        letter-spacing: .105em;
+        line-height: 1.35;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .catalog-data-table tbody td {
+        border-bottom: 1px solid color-mix(in srgb, var(--color-base-content) 7%, transparent);
+        vertical-align: middle;
+    }
+
+    .catalog-data-table tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    .catalog-data-table tbody tr {
+        transition: background-color .16s ease;
+    }
+
+    .catalog-data-table tbody tr:hover td {
+        background: color-mix(in srgb, var(--color-primary) 4%, var(--color-base-100));
+    }
+
+    .catalog-data-table-scroll:focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: 3px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .catalog-data-table tbody tr {
+            transition: none;
+        }
+    }
+</style>
+
+<section class="overflow-hidden rounded-2xl border border-base-300/70 bg-base-100 shadow-sm"
+         {% if table_id %}id="{{ table_id }}"{% endif %}>
+    {% if title or description or toolbar %}
+        <div class="flex flex-col gap-4 border-b border-base-300/70 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <div class="min-w-0">
+                {% if title %}
+                    <h2 class="truncate text-base font-extrabold tracking-tight text-base-content">{{ title }}</h2>
+                {% endif %}
+                {% if description %}
+                    <p class="mt-1 text-xs leading-5 text-base-content/55">{{ description }}</p>
+                {% endif %}
+            </div>
+            {% if toolbar %}
+                <div class="flex shrink-0 flex-wrap items-center gap-2">
+                    {{ toolbar|safe }}
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <div class="catalog-data-table-wrap catalog-data-table-scroll overflow-x-auto"
+         role="region"
+         aria-label="{{ aria_label|default:title|default:'Data table' }}"
+         tabindex="0">
+        <table class="table catalog-data-table w-full {% if density == 'compact' %}table-sm{% elif density == 'comfortable' %}table-lg{% else %}table-md{% endif %} {% if zebra %}table-zebra{% endif %}">
+            {% if caption %}
+                <caption class="sr-only">{{ caption }}</caption>
+            {% elif title %}
+                <caption class="sr-only">{{ title }}</caption>
+            {% endif %}
+            <thead>
+                <tr>
+                    {% for header in headers %}
+                        <th scope="col" class="px-4 py-3.5 first:pl-5 last:pr-5">
+                            {% if header.label %}{{ header.label }}{% else %}{{ header }}{% endif %}
+                        </th>
+                    {% endfor %}
+                    {% if actions %}
+                        <th scope="col" class="w-32 px-4 py-3.5 text-right">{{ actions_label|default:"Actions" }}</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                    <tr>
+                        {% for cell in row.cells %}
+                            <td class="max-w-[28rem] px-4 py-3.5 text-sm first:pl-5 last:pr-5">
+                                {{ cell|safe }}
+                            </td>
+                        {% endfor %}
+                        {% if actions %}
+                            <td class="px-4 py-2.5 text-right">
+                                {% for action in actions %}
+                                    {% include action with row=row only %}
+                                {% endfor %}
+                            </td>
+                        {% endif %}
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="{% if actions %}{{ headers|length|add:1 }}{% else %}{{ headers|length|default:1 }}{% endif %}" class="px-3 py-4 sm:px-5">
+                            {% include "catalog/components/empty_state.html" with
+                                size="compact"
+                                eyebrow=empty_eyebrow
+                                icon=empty_icon|default:"database"
+                                title=empty_title|default:"No records to display"
+                                subtitle=empty_description|default:"There are no records available in this table yet."
+                                cta_url=empty_cta_url
+                                cta_href=empty_cta_href
+                                cta_label=empty_cta_label
+                                secondary_url=empty_secondary_url
+                                secondary_href=empty_secondary_href
+                                secondary_label=empty_secondary_label
+                                only
+                            %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if footer %}
+        <div class="border-t border-base-300/70 bg-base-200/30 px-4 py-3 text-xs text-base-content/55 sm:px-5">
+            {{ footer|safe }}
+        </div>
+    {% endif %}
+</section>

@@ -1,0 +1,465 @@
+{% extends "base.html" %}
+{% load static %}
+{% block style %}
+    <link rel="stylesheet" href="{% static 'styles/accounts/account/detail.css' %}">
+{% endblock style %}
+{% block content %}
+    <main class="container mx-auto max-w-7xl px-4 py-10">
+        <!-- =========================================================
+         Page Header
+         ========================================================= -->
+        <section class="mb-8">
+            <div class="account-hero rounded-3xl border border-base-300 shadow-xl bg-gradient-to-br from-base-200 via-base-100 to-base-200">
+                <div class="p-6 lg:p-8">
+                    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+                        <div class="flex items-center gap-5">
+                            <div class="hero-icon w-16 h-16 rounded-2xl bg-primary/20 flex items-center justify-center">
+                                <span class="material-symbols-rounded text-primary text-3xl" aria-hidden="true">person</span>
+                            </div>
+                            <div>
+                                <h1 class="text-3xl lg:text-4xl font-black">Account Details</h1>
+                                <p class="mt-2 text-base-content/60 max-w-2xl">
+                                    View your account information, profile data, activity, and account status.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-3">
+                            <a href="{% url 'accounts:account-edit' %}"
+                               class="btn btn-primary rounded-xl gap-2">
+                                <span class="material-symbols-rounded" aria-hidden="true">edit</span>
+                                Edit Account
+                            </a>
+                            <a href="{% url 'accounts:profile' request.user.username %}"
+                               class="btn btn-outline rounded-xl gap-2">
+                                <span class="material-symbols-rounded" aria-hidden="true">visibility</span>
+                                Public Profile
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+         Account Overview
+         ========================================================= -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <div class="account-card rounded-3xl bg-base-200 shadow-xl border border-base-300">
+                <div class="card-body items-center text-center">
+                    <div class="account-avatar relative group">
+                        {% if request.user.profile.avatar %}
+                            <img src="{{ request.user.profile.avatar.url }}"
+                                 alt="{{ request.user.profile.name }}"
+                                 class="w-44 h-44 rounded-full object-cover border-4 border-base-100 shadow-xl transition duration-300 group-hover:scale-105">
+                        {% else %}
+                            <div class="account-avatar-placeholder w-44 h-44 rounded-full border-4 border-base-100 shadow-xl flex items-center justify-center bg-base-300">
+                                <span class="material-symbols-rounded text-5xl text-base-content/40" aria-hidden="true">person</span>
+                            </div>
+                        {% endif %}
+                        <div class="account-status-dot absolute bottom-2 right-2 w-5 h-5 rounded-full bg-success border-4 border-base-100" aria-label="Active"></div>
+                    </div>
+                    <h2 class="text-2xl font-bold mt-4">{{ request.user.profile.name }}</h2>
+                    <p class="text-base-content/60">@{{ request.user.username }}</p>
+                    {% with account_role=request.user.role %}
+                        {% if account_role %}
+                            <div class="badge badge-secondary badge-outline mt-3 gap-1" title="Assigned account role">
+                                <span class="material-symbols-rounded" aria-hidden="true">badge</span>
+                                {{ account_role.name|default:account_role }}
+                            </div>
+                        {% endif %}
+                    {% endwith %}
+                    {% if request.user.is_staff %}
+                        <div class="badge badge-primary mt-3 gap-1">
+                            <span class="material-symbols-rounded" aria-hidden="true">admin_panel_settings</span>
+                            Staff
+                        </div>
+                    {% endif %}
+                    <div class="divider"></div>
+                    <a href="{% url 'accounts:profile' request.user.username %}"
+                       class="btn btn-outline btn-primary w-full rounded-xl gap-2">
+                        <span class="material-symbols-rounded" aria-hidden="true">visibility</span>
+                        View Public Profile
+                    </a>
+                </div>
+            </div>
+
+            <div class="card bg-base-200 border border-base-300 shadow-xl">
+                <div class="card-body">
+                    <h2 class="card-title text-2xl mb-6 flex items-center gap-2">
+                        <span class="material-symbols-rounded text-primary" aria-hidden="true">person</span>
+                        Personal Information
+                    </h2>
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div>
+                            <div class="text-sm text-base-content/60 flex items-center gap-1">
+                                <span class="material-symbols-rounded text-sm" aria-hidden="true">badge</span>
+                                First Name
+                            </div>
+                            <div class="font-semibold mt-1">{{ account_user.first_name|default:"Not provided" }}</div>
+                        </div>
+                        <div>
+                            <div class="text-sm text-base-content/60 flex items-center gap-1">
+                                <span class="material-symbols-rounded text-sm" aria-hidden="true">badge</span>
+                                Last Name
+                            </div>
+                            <div class="font-semibold mt-1">{{ account_user.last_name|default:"Not provided" }}</div>
+                        </div>
+                        <div>
+                            <div class="text-sm text-base-content/60 flex items-center gap-1">
+                                <span class="material-symbols-rounded text-sm" aria-hidden="true">alternate_email</span>
+                                Username
+                            </div>
+                            <div class="font-semibold mt-1">@{{ account_user.username }}</div>
+                        </div>
+                        <div>
+                            <div class="text-sm text-base-content/60 flex items-center gap-1">
+                                <span class="material-symbols-rounded text-sm" aria-hidden="true">person</span>
+                                Display Name
+                            </div>
+                            <div class="font-semibold mt-1">{{ profile.display_name|default:"Not provided" }}</div>
+                        </div>
+                        <div>
+                            <div class="text-sm text-base-content/60 flex items-center gap-1">
+                                <span class="material-symbols-rounded text-sm" aria-hidden="true">mail</span>
+                                Email
+                            </div>
+                            <div class="font-semibold mt-1 break-all">{{ account_user.email }}</div>
+                        </div>
+                        <div>
+                            <div class="text-sm text-base-content/60 flex items-center gap-1">
+                                <span class="material-symbols-rounded text-sm" aria-hidden="true">phone</span>
+                                Phone Number
+                            </div>
+                            <div class="font-semibold mt-1">{{ account_user.phone_number|default:"Not provided" }}</div>
+                        </div>
+                    </div>
+                    <div class="divider"></div>
+                    <div>
+                        <div class="text-sm text-base-content/60 flex items-center gap-1">
+                            <span class="material-symbols-rounded text-sm" aria-hidden="true">notes</span>
+                            Biography
+                        </div>
+                        <div class="mt-2 text-base-content/80 whitespace-pre-line">
+                            {{ profile.biography|default:"No biography has been added." }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="account-card rounded-3xl bg-base-200 shadow-xl border border-base-300">
+                <div class="card-body">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-semibold text-base-content/50">ACCOUNT LEVEL</p>
+                            <p class="text-5xl font-black text-primary mt-2">{{ request.user.profile.level }}</p>
+                        </div>
+                        <div class="overview-icon text-primary w-16 h-16 rounded-2xl bg-primary/20 flex items-center justify-center">
+                            <span class="material-symbols-rounded text-4xl" aria-hidden="true">military_tech</span>
+                        </div>
+                    </div>
+                    <div class="divider"></div>
+                    <p class="text-sm text-base-content/60">Your current account progression level.</p>
+                </div>
+                <div class="card-body">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-semibold text-base-content/50">TOTAL POINTS</p>
+                            <p class="text-5xl font-black text-warning mt-2">{{ request.user.profile.points }}</p>
+                        </div>
+                        <div class="overview-icon text-warning w-16 h-16 rounded-2xl bg-warning/20 flex items-center justify-center">
+                            <span class="material-symbols-rounded text-4xl" aria-hidden="true">star</span>
+                        </div>
+                    </div>
+                    <div class="divider"></div>
+                    <p class="text-sm text-base-content/60">Points currently associated with your account.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+         Main Content
+         ========================================================= -->
+        <section class="grid grid-cols-1 xl:grid-cols-3 gap-8">
+            <!-- =====================================================
+             Account Information
+             ===================================================== -->
+            <div class="xl:col-span-2 space-y-6">
+                <div class="account-card rounded-3xl bg-base-200 shadow-xl border border-base-300">
+                    <div class="card-body">
+                        <div class="account-section-title flex items-center gap-4 mb-6">
+                            <div class="section-icon text-primary w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center">
+                                <span class="material-symbols-rounded text-2xl" aria-hidden="true">person</span>
+                            </div>
+                            <div>
+                                <h2 class="text-xl font-black">Personal Information</h2>
+                                <p class="text-sm text-base-content/50">Basic information associated with your account.</p>
+                            </div>
+                        </div>
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <div class="info-item flex items-center gap-3 p-3 rounded-xl bg-base-100">
+                                <span class="info-label text-base-content/60 flex items-center gap-2">
+                                    <span class="material-symbols-rounded" aria-hidden="true">alternate_email</span>
+                                    Username
+                                </span>
+                                <span class="info-value font-medium">@{{ request.user.username }}</span>
+                            </div>
+                            <div class="info-item flex items-center gap-3 p-3 rounded-xl bg-base-100">
+                                <span class="info-label text-base-content/60 flex items-center gap-2">
+                                    <span class="material-symbols-rounded" aria-hidden="true">signature</span>
+                                    Display Name
+                                </span>
+                                <span class="info-value font-medium">{{ request.user.profile.name|default:"Not provided" }}</span>
+                            </div>
+                            <div class="info-item flex items-center gap-3 p-3 rounded-xl bg-base-100">
+                                <span class="info-label text-base-content/60 flex items-center gap-2">
+                                    <span class="material-symbols-rounded" aria-hidden="true">mail</span>
+                                    Email
+                                </span>
+                                <span class="info-value font-medium break-all">{{ request.user.email|default:"Not provided" }}</span>
+                            </div>
+                            <div class="info-item flex items-center gap-3 p-3 rounded-xl bg-base-100">
+                                <span class="info-label text-base-content/60 flex items-center gap-2">
+                                    <span class="material-symbols-rounded" aria-hidden="true">calendar_month</span>
+                                    Joined
+                                </span>
+                                <span class="info-value font-medium">{{ request.user.date_joined|date:"M d, Y" }}</span>
+                            </div>
+                            {% with account_role=request.user.role %}
+                                <div class="info-item flex items-center gap-3 p-3 rounded-xl bg-base-100">
+                                    <span class="info-label text-base-content/60 flex items-center gap-2">
+                                        <span class="material-symbols-rounded" aria-hidden="true">badge</span>
+                                        Assigned Role
+                                    </span>
+                                    <span class="info-value font-medium">
+                                        {% if account_role %}
+                                            {{ account_role.name|default:account_role }}
+                                        {% else %}
+                                            Not assigned
+                                        {% endif %}
+                                    </span>
+                                </div>
+                            {% endwith %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="account-card rounded-3xl bg-base-200 shadow-xl border border-base-300">
+                    <div class="card-body">
+                        <div class="account-section-title flex items-center gap-4 mb-6">
+                            <div class="section-icon text-secondary w-12 h-12 rounded-xl bg-secondary/20 flex items-center justify-center">
+                                <span class="material-symbols-rounded text-2xl" aria-hidden="true">account_circle</span>
+                            </div>
+                            <div>
+                                <h2 class="text-xl font-black">Public Profile</h2>
+                                <p class="text-sm text-base-content/50">Information that may be visible to other users.</p>
+                            </div>
+                        </div>
+                        <div class="space-y-5">
+                            <div>
+                                <div class="info-label mb-2 flex items-center gap-2">
+                                    <span class="material-symbols-rounded" aria-hidden="true">heading</span>
+                                    Display Name
+                                </div>
+                                <div class="readonly-box p-4 rounded-xl bg-base-100 border border-base-300">
+                                    {{ request.user.profile.display_name|default:request.user.profile.name|default:"Not provided" }}
+                                </div>
+                            </div>
+                            <div>
+                                <div class="info-label mb-2 flex items-center gap-2">
+                                    <span class="material-symbols-rounded" aria-hidden="true">notes</span>
+                                    Biography
+                                </div>
+                                <div class="readonly-box biography p-4 rounded-xl bg-base-100 border border-base-300 min-h-[80px]">
+                                    {% if request.user.profile.biography %}
+                                        {{ request.user.profile.biography|linebreaksbr }}
+                                    {% else %}
+                                        <span class="text-base-content/40">No biography has been added yet.</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-5">
+                            <a href="{% url 'accounts:profile' request.user.username %}"
+                               class="btn btn-ghost rounded-xl gap-2">
+                                <span class="material-symbols-rounded" aria-hidden="true">visibility</span>
+                                See what others see
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="account-card rounded-3xl bg-base-200 shadow-xl border border-base-300">
+                    <div class="card-body">
+                        <div class="account-section-title flex items-center gap-4 mb-6">
+                            <div class="section-icon text-success w-12 h-12 rounded-xl bg-success/20 flex items-center justify-center">
+                                <span class="material-symbols-rounded text-2xl" aria-hidden="true">verified</span>
+                            </div>
+                            <div>
+                                <h2 class="text-xl font-black">Account Status</h2>
+                                <p class="text-sm text-base-content/50">Current state of your account.</p>
+                            </div>
+                        </div>
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <div class="status-item flex items-center gap-3 p-3 rounded-xl bg-base-100">
+                                <div class="status-icon success w-10 h-10 rounded-xl bg-success/20 flex items-center justify-center">
+                                    <span class="material-symbols-rounded" aria-hidden="true">person_check</span>
+                                </div>
+                                <div>
+                                    <p class="font-bold">Account</p>
+                                    {% if request.user.is_active %}
+                                        <p class="text-sm text-success flex items-center gap-1">
+                                            <span class="material-symbols-rounded text-sm" aria-hidden="true">check_circle</span>
+                                            Active
+                                        </p>
+                                    {% else %}
+                                        <p class="text-sm text-error flex items-center gap-1">
+                                            <span class="material-symbols-rounded text-sm" aria-hidden="true">cancel</span>
+                                            Disabled
+                                        </p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="status-item flex items-center gap-3 p-3 rounded-xl bg-base-100">
+                                <div class="status-icon primary w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center">
+                                    <span class="material-symbols-rounded" aria-hidden="true">mail</span>
+                                </div>
+                                <div>
+                                    <p class="font-bold">Email</p>
+                                    {% if request.user.email %}
+                                        <p class="text-sm text-success flex items-center gap-1">
+                                            <span class="material-symbols-rounded text-sm" aria-hidden="true">check_circle</span>
+                                            Email configured
+                                        </p>
+                                    {% else %}
+                                        <p class="text-sm text-warning flex items-center gap-1">
+                                            <span class="material-symbols-rounded text-sm" aria-hidden="true">warning</span>
+                                            No email configured
+                                        </p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="status-item flex items-center gap-3 p-3 rounded-xl bg-base-100">
+                                <div class="status-icon warning w-10 h-10 rounded-xl bg-warning/20 flex items-center justify-center">
+                                    <span class="material-symbols-rounded" aria-hidden="true">shield</span>
+                                </div>
+                                <div>
+                                    <p class="font-bold">Account Type</p>
+                                    {% if request.user.is_superuser %}
+                                        <p class="text-sm">Superuser</p>
+                                    {% elif request.user.is_staff %}
+                                        <p class="text-sm">Staff</p>
+                                    {% else %}
+                                        <p class="text-sm">Standard Account</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="status-item flex items-center gap-3 p-3 rounded-xl bg-base-100">
+                                <div class="status-icon secondary w-10 h-10 rounded-xl bg-secondary/20 flex items-center justify-center">
+                                    <span class="material-symbols-rounded" aria-hidden="true">history</span>
+                                </div>
+                                <div>
+                                    <p class="font-bold">Profile Updated</p>
+                                    <p class="text-sm text-base-content/60">{{ request.user.profile.updated_at|date:"M d, Y" }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- =====================================================
+             Sidebar
+             ===================================================== -->
+            <aside class="space-y-6">
+                <div class="account-card rounded-3xl bg-base-200 shadow-xl border border-base-300">
+                    <div class="card-body">
+                        <div class="account-section-title flex items-center gap-4 mb-6">
+                            <div class="section-icon text-primary w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center">
+                                <span class="material-symbols-rounded text-2xl" aria-hidden="true">history</span>
+                            </div>
+                            <div>
+                                <h2 class="text-xl font-black">Account Timeline</h2>
+                                <p class="text-sm text-base-content/50">Important account dates.</p>
+                            </div>
+                        </div>
+                        <div class="timeline space-y-4">
+                            <div class="timeline-item flex gap-3">
+                                <div class="timeline-dot w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
+                                    <span class="material-symbols-rounded text-primary" aria-hidden="true">person_add</span>
+                                </div>
+                                <div>
+                                    <p class="font-bold">Account Created</p>
+                                    <p class="text-sm text-base-content/50">{{ request.user.date_joined|date:"M d, Y" }}</p>
+                                </div>
+                            </div>
+                            <div class="timeline-item flex gap-3">
+                                <div class="timeline-dot w-10 h-10 rounded-full bg-secondary/20 flex items-center justify-center flex-shrink-0">
+                                    <span class="material-symbols-rounded text-secondary" aria-hidden="true">refresh</span>
+                                </div>
+                                <div>
+                                    <p class="font-bold">Profile Updated</p>
+                                    <p class="text-sm text-base-content/50">{{ request.user.profile.updated_at|date:"M d, Y" }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="account-card rounded-3xl bg-base-200 shadow-xl border border-base-300">
+                    <div class="card-body">
+                        <div class="account-section-title flex items-center gap-4 mb-6">
+                            <div class="section-icon text-warning w-12 h-12 rounded-xl bg-warning/20 flex items-center justify-center">
+                                <span class="material-symbols-rounded text-2xl" aria-hidden="true">security</span>
+                            </div>
+                            <div>
+                                <h2 class="text-xl font-black">Security</h2>
+                                <p class="text-sm text-base-content/50">Keep your account protected.</p>
+                            </div>
+                        </div>
+                        <div class="security-notice flex items-start gap-3 p-4 rounded-xl bg-warning/10 border border-warning/30">
+                            <span class="material-symbols-rounded text-warning text-2xl flex-shrink-0" aria-hidden="true">lock</span>
+                            <p class="text-base-content/80">
+                                Your password and security credentials are never displayed on this page.
+                            </p>
+                        </div>
+                        <a href="{% url 'account_change_password' %}"
+                           class="btn btn-warning w-full rounded-xl mt-4 gap-2">
+                            <span class="material-symbols-rounded" aria-hidden="true">key</span>
+                            Change Password
+                        </a>
+                    </div>
+                </div>
+
+                <div class="account-card rounded-3xl bg-base-200 shadow-xl border border-base-300">
+                    <div class="card-body">
+                        <h2 class="font-black text-lg mb-3 flex items-center gap-2">
+                            <span class="material-symbols-rounded" aria-hidden="true">flash_on</span>
+                            Quick Actions
+                        </h2>
+                        <div class="space-y-2">
+                            <a href="{% url 'accounts:account-edit' %}" class="quick-action flex items-center gap-3 p-3 rounded-xl bg-base-100 hover:bg-base-200 transition-colors">
+                                <span class="material-symbols-rounded text-primary" aria-hidden="true">edit</span>
+                                <span class="font-medium">Edit Account</span>
+                                <span class="material-symbols-rounded text-base-content/40 ml-auto" aria-hidden="true">chevron_right</span>
+                            </a>
+                            <a href="{% url 'accounts:profile' request.user.username %}"
+                               class="quick-action flex items-center gap-3 p-3 rounded-xl bg-base-100 hover:bg-base-200 transition-colors">
+                                <span class="material-symbols-rounded text-secondary" aria-hidden="true">visibility</span>
+                                <span class="font-medium">Public Profile</span>
+                                <span class="material-symbols-rounded text-base-content/40 ml-auto" aria-hidden="true">chevron_right</span>
+                            </a>
+                            <a href="{% url 'accounts:account' %}" class="quick-action flex items-center gap-3 p-3 rounded-xl bg-base-100 hover:bg-base-200 transition-colors">
+                                <span class="material-symbols-rounded text-success" aria-hidden="true">dashboard</span>
+                                <span class="font-medium">Dashboard</span>
+                                <span class="material-symbols-rounded text-base-content/40 ml-auto" aria-hidden="true">chevron_right</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </section>
+    </main>
+{% endblock content %}
+{% block script %}
+    <script src="{% static 'scripts/accounts/account/detail.js' %}" defer></script>
+{% endblock script %}

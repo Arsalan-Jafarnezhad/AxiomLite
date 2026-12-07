@@ -1,0 +1,432 @@
+{% extends "base.html" %}
+{% load static %}
+{% load humanize %}
+{% block content %}
+<main id="weblog-home" class="mx-auto max-w-7xl space-y-16 px-4 py-8 sm:py-12 lg:space-y-20">
+    <!-- =========================================================
+         Hero Section
+         ========================================================= -->
+    <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary/5 via-base-100 to-secondary/5 border border-base-200 shadow-2xl">
+        <div class="absolute inset-0 overflow-hidden">
+            <div class="absolute -top-40 -right-40 size-96 rounded-full bg-primary/10 blur-3xl"></div>
+            <div class="absolute -bottom-40 -left-40 size-80 rounded-full bg-secondary/10 blur-3xl"></div>
+            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-64 rounded-full bg-primary/5 blur-3xl"></div>
+        </div>
+        <div class="relative grid gap-12 px-6 py-16 lg:grid-cols-[1.4fr_.6fr] lg:px-12 lg:py-24 items-center">
+            <div class="relative z-10 flex flex-col justify-center">
+                <div class="inline-flex w-fit items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-4 py-2 text-sm font-semibold text-primary">
+                    <span class="material-symbols-rounded text-[18px]">auto_stories</span>
+                    AxiomLite Weblog
+                </div>
+                <h1 class="max-w-3xl text-4xl font-black leading-tight tracking-tight sm:text-5xl lg:text-6xl">
+                    Learn.
+                    <span class="text-primary">Build.</span>
+                    Explore.
+                </h1>
+                <p class="mt-6 max-w-2xl text-base leading-8 text-base-content/65 sm:text-lg">
+                    A place for programming, Linux, Django, web development, and
+                    practical technology knowledge. Discover tutorials,
+                    technical articles, experiments, and useful ideas from the
+                    AxiomLite community.
+                </p>
+                <div class="mt-10 flex flex-wrap items-center gap-4">
+                    <a href="{% url 'weblog:articles' %}"
+                       class="btn btn-primary btn-lg rounded-xl gap-2 shadow-lg hover:shadow-xl transition-shadow">
+                        <span class="material-symbols-rounded">explore</span>
+                        Explore Articles
+                    </a>
+                    {% if user.is_authenticated %}
+                    <a href="{% url 'weblog:dashboard:index' %}"
+                       class="btn btn-outline btn-lg rounded-xl gap-2 border-base-300 hover:border-primary hover:bg-primary/5 hover:text-primary transition-colors">
+                        <span class="material-symbols-rounded">dashboard</span>
+                        Dashboard
+                    </a>
+                    {% endif %}
+                    {% if total_articles %}
+                    <div class="flex items-center gap-3 rounded-xl border border-base-300 bg-base-100/70 px-5 py-3 text-sm backdrop-blur-sm">
+                        <div class="flex items-center gap-1">
+                            <span class="material-symbols-rounded text-primary text-[20px]">auto_stories</span>
+                            <span class="font-bold text-2xl text-base-content">{{ total_articles }}</span>
+                        </div>
+                        <span class="text-base-content/50">published articles</span>
+                    </div>
+                    {% endif %}
+                </div>
+                <!-- Stats Bar -->
+                <div class="mt-12 grid grid-cols-3 gap-6 sm:grid-cols-4">
+                    <div class="text-center">
+                        <div class="text-3xl font-black text-primary">{{ total_articles|default:"0" }}</div>
+                        <div class="text-xs text-base-content/50 uppercase tracking-wide">Articles</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-3xl font-black text-success">{{ published_articles|default:"0" }}</div>
+                        <div class="text-xs text-base-content/50 uppercase tracking-wide">Published</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-3xl font-black text-info">{{ categories|length|default:"0" }}</div>
+                        <div class="text-xs text-base-content/50 uppercase tracking-wide">Categories</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-3xl font-black text-warning">{{ authors|length|default:"0" }}</div>
+                        <div class="text-xs text-base-content/50 uppercase tracking-wide">Authors</div>
+                    </div>
+                </div>
+            </div>
+            <div class="relative hidden lg:block">
+                <div class="relative aspect-square max-w-lg mx-auto">
+                    <!-- Animated orbital background -->
+                    <div class="absolute inset-0 animate-spin-slow">
+                        <div class="absolute inset-0 border-2 border-primary/10 rounded-full"></div>
+                        <div class="absolute inset-4 border-2 border-secondary/10 rounded-full"></div>
+                        <div class="absolute inset-8 border-2 border-accent/10 rounded-full"></div>
+                    </div>
+                    <!-- Floating cards -->
+                    <div class="absolute top-4 left-1/2 -translate-x-1/2 animate-float-slow">
+                        <div class="card bg-base-100 border-base-200 shadow-lg px-4 py-3 min-w-[160px]">
+                            <div class="flex items-center gap-2">
+                                <span class="material-symbols-rounded text-primary">code</span>
+                                <span class="font-semibold text-sm">Django & Python</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="absolute top-1/4 right-4 animate-float-slow" style="animation-delay: 1s;">
+                        <div class="card bg-base-100 border-base-200 shadow-lg px-4 py-3 min-w-[160px]">
+                            <div class="flex items-center gap-2">
+                                <span class="material-symbols-rounded text-secondary">terminal</span>
+                                <span class="font-semibold text-sm">Linux & Systems</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="absolute bottom-1/4 right-4 animate-float-slow" style="animation-delay: 2s;">
+                        <div class="card bg-base-100 border-base-200 shadow-lg px-4 py-3 min-w-[160px]">
+                            <div class="flex items-center gap-2">
+                                <span class="material-symbols-rounded text-accent">lightbulb</span>
+                                <span class="font-semibold text-sm">Experiments</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="absolute bottom-4 left-1/2 -translate-x-1/2 animate-float-slow" style="animation-delay: 3s;">
+                        <div class="card bg-base-100 border-base-200 shadow-lg px-4 py-3 min-w-[160px]">
+                            <div class="flex items-center gap-2">
+                                <span class="material-symbols-rounded text-info">school</span>
+                                <span class="font-semibold text-sm">Learn by Building</span>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Center icon -->
+                    <div class="absolute inset-0 flex items-center justify-center">
+                        <div class="size-24 rounded-2xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-2xl">
+                            <span class="material-symbols-rounded text-5xl text-primary-content">auto_stories</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- =========================================================
+         About Section
+         ========================================================= -->
+    <section class="relative">
+        <div class="grid gap-12 lg:grid-cols-[.85fr_1.15fr] lg:items-center">
+            <div class="lg:pl-8">
+                <div class="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-primary">
+                    <span class="material-symbols-rounded text-[14px]">info</span>
+                    About the Weblog
+                </div>
+                <h2 class="mt-4 text-3xl font-black tracking-tight sm:text-4xl">
+                    More than just
+                    <span class="text-primary">articles.</span>
+                </h2>
+                <p class="mt-5 max-w-xl leading-8 text-base-content/65">
+                    The AxiomLite Weblog is designed to collect practical knowledge
+                    for developers and technology enthusiasts. Instead of simply
+                    presenting information, articles focus on things you can
+                    actually understand, build, test, and use.
+                </p>
+                <div class="mt-8 flex flex-wrap items-center gap-4">
+                    <a href="{% url 'weblog:articles' %}"
+                       class="btn btn-ghost btn-sm gap-2">
+                        <span class="material-symbols-rounded">library_books</span>
+                        Browse All Articles
+                    </a>
+                    {% if user.is_authenticated %}
+                    <a href="{% url 'weblog:dashboard:article-create' %}"
+                       class="btn btn-primary btn-sm gap-2">
+                        <span class="material-symbols-rounded">add</span>
+                        Write an Article
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-2">
+                <article class="card bg-base-100 border-base-200 hover:border-primary/30 hover:shadow-lg transition-all duration-300 group p-6">
+                    <div class="size-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+                        <span class="material-symbols-rounded text-2xl">code</span>
+                    </div>
+                    <h3 class="mt-4 text-lg font-bold">Practical Development</h3>
+                    <p class="mt-2 text-sm leading-6 text-base-content/55">
+                        Programming concepts, Django, Python, JavaScript, databases,
+                        and real-world development.
+                    </p>
+                </article>
+                <article class="card bg-base-100 border-base-200 hover:border-primary/30 hover:shadow-lg transition-all duration-300 group p-6">
+                    <div class="size-12 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+                        <span class="material-symbols-rounded text-2xl">terminal</span>
+                    </div>
+                    <h3 class="mt-4 text-lg font-bold">Linux & Systems</h3>
+                    <p class="mt-2 text-sm leading-6 text-base-content/55">
+                        Linux, servers, networking, tools, automation, and system
+                        administration.
+                    </p>
+                </article>
+                <article class="card bg-base-100 border-base-200 hover:border-primary/30 hover:shadow-lg transition-all duration-300 group p-6">
+                    <div class="size-12 rounded-xl bg-accent/10 text-accent flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+                        <span class="material-symbols-rounded text-2xl">lightbulb</span>
+                    </div>
+                    <h3 class="mt-4 text-lg font-bold">Experiments & Ideas</h3>
+                    <p class="mt-2 text-sm leading-6 text-base-content/55">
+                        Experiments, technical discoveries, and interesting ideas
+                        worth exploring.
+                    </p>
+                </article>
+                <article class="card bg-base-100 border-base-200 hover:border-primary/30 hover:shadow-lg transition-all duration-300 group p-6">
+                    <div class="size-12 rounded-xl bg-info/10 text-info flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+                        <span class="material-symbols-rounded text-2xl">school</span>
+                    </div>
+                    <h3 class="mt-4 text-lg font-bold">Learn by Building</h3>
+                    <p class="mt-2 text-sm leading-6 text-base-content/55">
+                        Content intended to help you move from understanding an idea
+                        to actually implementing it.
+                    </p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- =========================================================
+         Popular Articles
+         ========================================================= -->
+    {% if popular_articles %}
+    <section>
+        <div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+                <div class="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-primary">
+                    <span class="material-symbols-rounded text-[14px]">trending_up</span>
+                    Community Favorites
+                </div>
+                <h2 class="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Top Articles</h2>
+                <p class="mt-2 text-base-content/55">The most viewed articles on the Weblog.</p>
+            </div>
+            <a href="{% url 'weblog:articles' %}"
+               class="btn btn-ghost btn-sm rounded-xl gap-2 self-end">
+                All Articles
+                <span class="material-symbols-rounded">arrow_forward</span>
+            </a>
+        </div>
+        <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            {% for article in popular_articles %}
+            <div class="animate-slide-up" style="animation-delay: {{ forloop.counter0 }}00ms;">
+                {% include "partials/article_card.html" %}
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- =========================================================
+         Featured Articles
+         ========================================================= -->
+    {% if featured_articles %}
+    <section>
+        <div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+                <div class="inline-flex items-center gap-2 rounded-full border border-warning/20 bg-warning/10 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-warning">
+                    <span class="material-symbols-rounded text-[14px]">star</span>
+                    Editor's Picks
+                </div>
+                <h2 class="mt-3 text-3xl font-black tracking-tight">Featured Articles</h2>
+            </div>
+        </div>
+        <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            {% for article in featured_articles %}
+            <div class="animate-slide-up" style="animation-delay: {{ forloop.counter0 }}00ms;">
+                {% include "partials/article_card.html" %}
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- =========================================================
+         Latest Articles
+         ========================================================= -->
+    {% if latest_articles %}
+    <section>
+        <div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+                <div class="inline-flex items-center gap-2 rounded-full border border-info/20 bg-info/10 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-info">
+                    <span class="material-symbols-rounded text-[14px]">schedule</span>
+                    Fresh Content
+                </div>
+                <h2 class="mt-3 text-3xl font-black tracking-tight">Recently Published</h2>
+            </div>
+            <a href="{% url 'weblog:articles' %}" class="link link-primary link-hover">
+                Browse everything
+                <span class="material-symbols-rounded text-[18px]">arrow_forward</span>
+            </a>
+        </div>
+        <div class="space-y-3">
+            {% for article in latest_articles %}
+            <a href="{{ article.get_absolute_url }}"
+               class="block group animate-slide-right" style="animation-delay: {{ forloop.counter0 }}00ms;">
+                <div class="card bg-base-100 border-base-200 hover:border-primary/30 hover:shadow-lg transition-all duration-300 p-4 md:p-5 flex items-center gap-4">
+                    {% if article.cover %}
+                    <div class="shrink-0 relative overflow-hidden rounded-xl size-20 md:size-24">
+                        <img src="{{ article.cover.url }}"
+                             alt=""
+                             class="size-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                    </div>
+                    {% else %}
+                    <div class="shrink-0 relative overflow-hidden rounded-xl size-20 md:size-24 bg-gradient-to-br from-primary/10 to-secondary/10 flex items-center justify-center">
+                        <span class="material-symbols-rounded text-base-content/20 group-hover:text-base-content/30 transition-colors">article</span>
+                    </div>
+                    {% endif %}
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            {% if article.category %}
+                            <span class="badge badge-primary badge-sm">{{ article.category.name }}</span>
+                            {% endif %}
+                            <span class="text-xs text-base-content/40">{{ article.published_at|date:"M d, Y" }}</span>
+                        </div>
+                        <h3 class="mt-2 truncate font-bold text-lg group-hover:text-primary transition-colors">{{ article.title }}</h3>
+                        {% if article.summary %}
+                        <p class="mt-1 line-clamp-1 text-sm text-base-content/50">{{ article.summary }}</p>
+                        {% endif %}
+                    </div>
+                    <div class="flex shrink-0 items-center gap-3 text-sm text-base-content/45">
+                        <span class="hidden items-center gap-1 sm:flex">
+                            <span class="material-symbols-rounded text-[18px]">schedule</span>
+                            {{ article.reading_time }} min
+                        </span>
+                        <span class="material-symbols-rounded transition group-hover:translate-x-1 group-hover:text-primary">
+                            arrow_forward
+                        </span>
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- =========================================================
+         Categories
+         ========================================================= -->
+    {% if categories %}
+    <section>
+        <div class="mb-8">
+            <div class="inline-flex items-center gap-2 rounded-full border border-secondary/20 bg-secondary/10 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-secondary">
+                <span class="material-symbols-rounded text-[14px]">category</span>
+                Explore Topics
+            </div>
+            <h2 class="mt-3 text-3xl font-black tracking-tight">Browse by Category</h2>
+        </div>
+        <div class="flex flex-wrap gap-3">
+            {% for category in categories %}
+            <a href="{{ category.get_absolute_url }}"
+               class="group inline-flex items-center gap-2 rounded-xl border border-base-300 bg-base-100 px-4 py-3 transition-all duration-200 hover:border-primary/30 hover:bg-primary/5 hover:shadow-md">
+                <span class="material-symbols-rounded text-[20px] text-secondary">folder</span>
+                <span class="font-medium">{{ category.name }}</span>
+                <span class="material-symbols-rounded text-[17px] opacity-40 transition group-hover:translate-x-0.5 group-hover:opacity-100">
+                    arrow_forward
+                </span>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- =========================================================
+         CTA Section
+         ========================================================= -->
+    <section class="relative overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-r from-primary/10 via-base-100 to-secondary/10">
+        <div class="absolute inset-0 opacity-5">
+            <svg class="size-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+                <path d="M0,0 L100,0 L100,100 Q50,50 0,100 Z" fill="currentColor" />
+            </svg>
+        </div>
+        <div class="relative flex flex-col items-start justify-between gap-6 px-6 py-10 sm:px-10 lg:flex-row lg:items-center">
+            <div class="text-center lg:text-left">
+                <h2 class="text-2xl font-black sm:text-3xl">Ready to explore?</h2>
+                <p class="mt-2 max-w-xl text-base-content/60">
+                    Browse the complete collection of AxiomLite articles and
+                    find something worth building.
+                </p>
+            </div>
+            <a href="{% url 'weblog:articles' %}"
+               class="btn btn-primary btn-lg rounded-xl gap-2 shadow-lg hover:shadow-xl transition-shadow self-center lg:self-auto">
+                Explore Weblog
+                <span class="material-symbols-rounded">arrow_forward</span>
+            </a>
+        </div>
+    </section>
+
+    <!-- =========================================================
+         Newsletter Signup (Optional)
+         ========================================================= -->
+    <section class="card bg-base-200 border-base-300 overflow-hidden">
+        <div class="card-body items-center text-center p-8 sm:p-12">
+            <div class="size-16 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto mb-6">
+                <span class="material-symbols-rounded text-3xl">mail</span>
+            </div>
+            <h3 class="text-2xl font-bold">Stay Updated</h3>
+            <p class="mt-2 max-w-md text-base-content/60 mx-auto">
+                Get the latest articles, tutorials, and experiments delivered
+                straight to your inbox. No spam, unsubscribe anytime.
+            </p>
+            <form class="mt-6 flex flex-col sm:flex-row gap-3 max-w-md mx-auto" action="#" method="post">
+                <input type="email"
+                       name="email"
+                       placeholder="Enter your email"
+                       class="input input-bordered flex-1 rounded-xl"
+                       required />
+                <button type="submit" class="btn btn-primary rounded-xl gap-2 whitespace-nowrap">
+                    <span class="material-symbols-rounded">send</span>
+                    Subscribe
+                </button>
+            </form>
+        </div>
+    </section>
+</main>
+{% endblock content %}
+{% block style %}
+    <link rel="stylesheet" href="{% static 'styles/weblog/index.css' %}" />
+    <style>
+    @keyframes spin-slow {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+    @keyframes float-slow {
+        0%, 100% { transform: translate(0, 0); }
+        25% { transform: translate(10px, -10px); }
+        50% { transform: translate(-5px, 15px); }
+        75% { transform: translate(15px, 5px); }
+    }
+    @keyframes slide-up {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slide-right {
+        from { opacity: 0; transform: translateX(-20px); }
+        to { opacity: 1; transform: translateX(0); }
+    }
+    .animate-spin-slow { animation: spin-slow 30s linear infinite; }
+    .animate-float-slow { animation: float-slow 6s ease-in-out infinite; }
+    .animate-slide-up { animation: slide-up 0.5s ease-out forwards; opacity: 0; }
+    .animate-slide-right { animation: slide-right 0.4s ease-out forwards; opacity: 0; }
+    </style>
+{% endblock style %}
+{% block script %}
+    <script src="{% static 'scripts/weblog/index.js' %}" defer></script>
+{% endblock script %}

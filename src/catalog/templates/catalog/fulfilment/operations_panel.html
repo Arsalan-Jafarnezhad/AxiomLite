@@ -1,0 +1,69 @@
+<section class="mt-6 space-y-5" aria-label="Order fulfilment and operations">
+    <div class="rounded-2xl border border-base-300 bg-base-100 p-5 sm:p-6">
+        <div class="mb-4 flex flex-wrap items-center gap-2 text-xs text-base-content/55"><span>Financial refund status</span><strong class="badge badge-soft">{{ object.get_refund_status_display }}</strong></div>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div><h2 class="text-lg font-black">Shipments & tracking</h2><p class="mt-1 text-sm text-base-content/50">Carrier-neutral tracking history for this order.</p></div>
+            <span class="badge badge-soft">{{ shipments|length }} shipment{{ shipments|length|pluralize }}</span>
+        </div>
+        {% for shipment in shipments %}
+            <article class="mt-4 rounded-xl border border-base-300 p-4">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="min-w-0"><p class="font-bold">{{ shipment.carrier }}{% if shipment.service %} · {{ shipment.service }}{% endif %}</p><p class="mt-1 break-all font-mono text-sm">{{ shipment.tracking_number }}</p></div>
+                    <span class="badge badge-info badge-soft">{{ shipment.get_status_display }}</span>
+                </div>
+                {% if shipment.tracking_url %}<a class="mt-2 inline-block text-sm text-primary hover:underline" href="{{ shipment.tracking_url }}" target="_blank" rel="noopener noreferrer">Open carrier tracking</a>{% endif %}
+                {% if shipment.estimated_delivery_at %}<p class="mt-2 text-xs text-base-content/50">Estimated delivery: {{ shipment.estimated_delivery_at|date:"M j, Y · H:i" }}</p>{% endif %}
+                <ol class="mt-4 space-y-3 border-l border-base-300 pl-4">
+                    {% for event in shipment.events.all %}
+                        <li class="relative"><span class="absolute -left-[1.33rem] top-1 h-2 w-2 rounded-full bg-primary"></span><p class="text-sm font-semibold">{{ event.get_status_display }}</p><p class="text-xs text-base-content/55">{{ event.occurred_at|date:"M j, Y · H:i" }}{% if event.location %} · {{ event.location }}{% endif %}</p>{% if event.description %}<p class="mt-1 text-sm text-base-content/70">{{ event.description }}</p>{% endif %}</li>
+                    {% empty %}<li class="text-sm text-base-content/45">No tracking events yet.</li>{% endfor %}
+                </ol>
+                {% if perms.catalog.add_shipmentevent %}
+                    <form method="post" action="{% url 'catalog:shipment-event-create' order_id=object.order_id shipment_id=shipment.pk %}" class="mt-4 grid gap-2 border-t border-base-300 pt-4 sm:grid-cols-2">
+                        {% csrf_token %}<label class="form-control"><span class="label-text text-xs">Status</span><select name="status" class="select select-bordered select-sm" required><option value="PICKED_UP">Picked up</option><option value="IN_TRANSIT">In transit</option><option value="OUT_FOR_DELIVERY">Out for delivery</option><option value="DELIVERED">Delivered</option><option value="EXCEPTION">Delivery exception</option><option value="RETURNED">Returned</option><option value="CANCELLED">Cancelled</option></select></label>
+                        <label class="form-control"><span class="label-text text-xs">Event time</span><input type="datetime-local" name="occurred_at" class="input input-bordered input-sm" required></label>
+                        <label class="form-control"><span class="label-text text-xs">Location</span><input name="location" maxlength="180" class="input input-bordered input-sm"></label>
+                        <label class="form-control"><span class="label-text text-xs">Provider event ID (optional)</span><input name="provider_event_id" maxlength="120" class="input input-bordered input-sm"></label>
+                        <label class="form-control sm:col-span-2"><span class="label-text text-xs">Description</span><input name="description" maxlength="500" class="input input-bordered input-sm"></label>
+                        <div class="sm:col-span-2"><button class="btn btn-sm btn-outline btn-primary" type="submit">Add tracking event</button></div>
+                    </form>
+                {% endif %}
+            </article>
+        {% empty %}<p class="mt-4 text-sm text-base-content/50">No shipments have been recorded.</p>{% endfor %}
+
+        {% if perms.catalog.add_shipment and object.status != 0 and object.status != 5 and object.status != 6 %}
+            <form method="post" action="{% url 'catalog:shipment-create' order_id=object.order_id %}" class="mt-5 grid gap-3 border-t border-base-300 pt-5 sm:grid-cols-2">
+                {% csrf_token %}<h3 class="font-bold sm:col-span-2">Record a shipment</h3>
+                <label class="form-control"><span class="label-text text-xs">Carrier *</span><input name="carrier" maxlength="80" required class="input input-bordered input-sm" placeholder="e.g. carrier name"></label>
+                <label class="form-control"><span class="label-text text-xs">Service</span><input name="service" maxlength="80" class="input input-bordered input-sm"></label>
+                <label class="form-control"><span class="label-text text-xs">Tracking number *</span><input name="tracking_number" maxlength="120" required class="input input-bordered input-sm"></label>
+                <label class="form-control"><span class="label-text text-xs">Tracking URL</span><input name="tracking_url" type="url" maxlength="500" class="input input-bordered input-sm" placeholder="https://"></label>
+                <label class="form-control"><span class="label-text text-xs">Estimated delivery</span><input name="estimated_delivery_at" type="datetime-local" class="input input-bordered input-sm"></label>
+                <div class="sm:col-span-2"><button type="submit" class="btn btn-primary btn-sm">Save shipment</button></div>
+            </form>
+        {% endif %}
+    </div>
+
+    <div class="grid gap-5 xl:grid-cols-2">
+        <section class="rounded-2xl border border-base-300 bg-base-100 p-5">
+            <h2 class="text-lg font-black">Refunds</h2>
+            <div class="mt-3 space-y-3">
+                {% for refund in refunds %}<article class="rounded-xl border border-base-300 p-3"><div class="flex flex-wrap justify-between gap-2"><strong>{{ refund.amount }}</strong><span class="badge badge-soft {% if refund.status == 'SUCCEEDED' %}badge-success{% elif refund.status == 'FAILED' %}badge-error{% else %}badge-warning{% endif %}">{{ refund.get_status_display }}</span></div><p class="mt-1 text-xs text-base-content/55">Payment {{ refund.payment.payment_id }}{% if refund.provider_reference %} · Provider ref: {{ refund.provider_reference }}{% endif %}</p><p class="mt-2 text-sm">{{ refund.reason }}</p>{% if refund.status == 'UNKNOWN' or refund.status == 'PROCESSING' or refund.status == 'REQUESTED' %}{% if perms.catalog.change_refund %}<form method="post" action="{% url 'catalog:refund-reconcile' order_id=object.order_id refund_id=refund.pk %}" class="mt-3 flex flex-wrap gap-2">{% csrf_token %}{% if not refund.provider_reference %}<input name="provider_reference" maxlength="120" required class="input input-bordered input-xs min-w-0 flex-1" placeholder="Provider refund ID from merchant portal" aria-label="Provider refund ID" />{% endif %}<button class="btn btn-xs btn-outline" type="submit">Reconcile status</button></form>{% endif %}{% endif %}</article>{% empty %}<p class="text-sm text-base-content/50">No refund requests.</p>{% endfor %}
+            </div>
+            {% if perms.catalog.add_refund %}
+                {% for payment in payments %}{% if payment.status == 1 and payment.payment_method == 'ZARINPAL' %}
+                    <form method="post" action="{% url 'catalog:refund-request' order_id=object.order_id payment_id=payment.payment_id %}" class="mt-4 border-t border-base-300 pt-4">
+                        {% csrf_token %}<input type="hidden" name="idempotency_key" value="{{ payment.pk }}{{ object.modified|date:'U' }}{{ refunds|length }}"><p class="mb-2 text-sm font-semibold">Refund payment {{ payment.payment_id }}</p>{% if not payment.session_id %}<p class="mb-2 text-xs text-warning">Add the ZarinPal session ID to this payment in admin before requesting a refund.</p>{% endif %}<div class="grid gap-2 sm:grid-cols-2"><label class="form-control"><span class="label-text text-xs">Amount ({{ payment.amount.currency }})</span><input name="amount" type="number" min="0.01" max="{{ payment.amount.amount }}" step="0.01" class="input input-bordered input-sm" required></label><label class="form-control sm:col-span-2"><span class="label-text text-xs">Reason</span><input name="reason" maxlength="500" class="input input-bordered input-sm" required></label></div><button class="btn btn-sm btn-warning mt-3" type="submit" {% if not payment.session_id %}disabled{% endif %}>Request real refund</button>
+                    </form>
+                {% endif %}{% endfor %}
+            {% endif %}
+        </section>
+
+        <section class="rounded-2xl border border-base-300 bg-base-100 p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-lg font-black">Invoice</h2>{% if invoice %}<a class="btn btn-xs btn-outline" href="{% url 'catalog:invoice-detail' invoice_number=invoice.invoice_number %}">View / print</a>{% endif %}</div>
+            {% if invoice %}<p class="mt-2 text-sm">{{ invoice.invoice_number }} · {{ invoice.get_status_display }}</p><p class="mt-1 text-sm font-semibold">Total: {{ invoice.total_amount }}</p>{% else %}<p class="mt-2 text-sm text-base-content/50">No invoice has been issued yet.</p>{% if perms.catalog.add_invoice %}<form method="post" action="{% url 'catalog:invoice-generate' order_id=object.order_id %}" class="mt-3">{% csrf_token %}<button class="btn btn-sm btn-outline btn-primary" type="submit">Generate invoice</button></form>{% endif %}{% endif %}
+            {% if perms.catalog.add_ordernote %}<form method="post" action="{% url 'catalog:order-note-create' order_id=object.order_id %}" class="mt-5 border-t border-base-300 pt-4">{% csrf_token %}<label class="form-control"><span class="label-text font-semibold">Private staff note</span><textarea name="body" rows="3" maxlength="3000" required class="textarea textarea-bordered mt-2" placeholder="Internal note (not visible to customer)"></textarea></label><button type="submit" class="btn btn-sm btn-outline mt-3">Add note</button></form>{% endif %}
+            {% if notes and perms.catalog.view_ordernote %}<div class="mt-4 border-t border-base-300 pt-4"><h3 class="font-semibold">Internal notes</h3><div class="mt-2 space-y-3">{% for note in notes %}<article class="rounded-lg bg-base-200/50 p-3"><p class="whitespace-pre-line text-sm">{{ note.body }}</p><p class="mt-2 text-xs text-base-content/45">{{ note.author|default:"Former staff member" }} · {{ note.created|date:"M j, Y · H:i" }}</p></article>{% endfor %}</div></div>{% endif %}
+        </section>
+    </div>
+</section>

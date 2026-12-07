@@ -1,0 +1,15 @@
+/* ==========================================================================
+   Catalog App — Delete Confirmation Page Styles
+   ========================================================================== */
+
+.cat-page-delete .cat-delete-card {
+    max-width: 36rem;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.cat-page-delete .cat-delete-icon {
+    font-size: 3rem;
+    color: var(--cat-color-error);
+    margin-bottom: 1rem;
+}

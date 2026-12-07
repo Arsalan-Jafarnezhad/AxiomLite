@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Delete {{ model_label }}{% endblock %}
+
+{% block content %}
+    <main class="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+        {% if list_url %}
+            {% include "catalog/components/page_header.html" with variant="danger" show_breadcrumb=True parent_label="Records" parent_url=list_url current_label="Delete" eyebrow="Destructive action" title_prefix="Delete" title=model_label title_suffix="?" subtitle="Review the selected record carefully. Confirming will run the catalog's existing delete action for this item." icon="delete_forever" context_label="Please review" context_icon="warning" only %}
+        {% elif list_url_name %}
+            {% include "catalog/components/page_header.html" with variant="danger" show_breadcrumb=True parent_label="Records" parent_url_name=list_url_name current_label="Delete" eyebrow="Destructive action" title_prefix="Delete" title=model_label title_suffix="?" subtitle="Review the selected record carefully. Confirming will run the catalog's existing delete action for this item." icon="delete_forever" context_label="Please review" context_icon="warning" only %}
+        {% else %}
+            {% include "catalog/components/page_header.html" with variant="danger" show_breadcrumb=True parent_label="Records" current_label="Delete" eyebrow="Destructive action" title_prefix="Delete" title=model_label title_suffix="?" subtitle="Review the selected record carefully. Confirming will run the catalog's existing delete action for this item." icon="delete_forever" context_label="Please review" context_icon="warning" only %}
+        {% endif %}
+
+        <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(19rem,0.75fr)]">
+            <section class="cat-delete-enter rounded-3xl border border-base-300 bg-base-100 p-6 shadow-sm sm:p-8" aria-labelledby="selected-record-title">
+                <div class="mb-6 flex items-center justify-between gap-4">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-[0.16em] text-base-content/45">Selected record</p>
+                        <h2 id="selected-record-title" class="mt-1 text-xl font-bold tracking-tight text-base-content">Verify this is the right item</h2>
+                    </div>
+                    <span class="material-symbols-rounded rounded-2xl bg-base-200 p-3 text-2xl text-base-content/60" aria-hidden="true">inventory_2</span>
+                </div>
+
+                <div class="rounded-2xl border border-base-300 bg-base-200/45 p-5 sm:p-6">
+                    <div class="mb-4 flex items-center gap-2">
+                        <span class="rounded-lg bg-error/10 p-2 text-error">
+                            <span class="material-symbols-rounded block text-xl" aria-hidden="true">label</span>
+                        </span>
+                        <span class="text-xs font-semibold uppercase tracking-[0.14em] text-base-content/50">{{ model_label }}</span>
+                    </div>
+                    <p class="break-words text-xl font-bold leading-snug text-base-content sm:text-2xl">{{ object }}</p>
+
+                    <div class="mt-6 grid gap-3 border-t border-base-300 pt-5 sm:grid-cols-2">
+                        <div class="min-w-0">
+                            <p class="mb-1 text-xs font-medium uppercase tracking-wider text-base-content/45">Record ID</p>
+                            <p class="truncate font-mono text-sm font-semibold text-base-content">#{{ object.pk }}</p>
+                        </div>
+                        {% if object.created %}
+                            <div class="min-w-0">
+                                <p class="mb-1 text-xs font-medium uppercase tracking-wider text-base-content/45">Created</p>
+                                <p class="text-sm font-semibold text-base-content">{{ object.created|date:"M j, Y · H:i" }}</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="mt-5 flex items-start gap-3 rounded-2xl border border-warning/25 bg-warning/10 p-4">
+                    <span class="material-symbols-rounded mt-0.5 text-xl text-warning" aria-hidden="true">info</span>
+                    <p class="text-sm leading-6 text-base-content/75">
+                        Confirm only after checking the record name and ID. The delete behavior is defined by the model: some catalog records are soft-deleted, while others are removed directly.
+                    </p>
+                </div>
+            </section>
+
+            <aside class="cat-delete-enter rounded-3xl border border-error/20 bg-base-100 p-6 shadow-sm sm:p-7" aria-labelledby="delete-action-title">
+                <div class="mb-5 flex items-center gap-3">
+                    <span class="rounded-2xl bg-error/10 p-3 text-error">
+                        <span class="material-symbols-rounded block text-2xl" aria-hidden="true">report</span>
+                    </span>
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-[0.14em] text-error">Please review</p>
+                        <h2 id="delete-action-title" class="text-lg font-bold text-base-content">This action is destructive</h2>
+                    </div>
+                </div>
+
+                <p class="text-sm leading-6 text-base-content/65">
+                    You are about to delete one <strong class="font-semibold text-base-content">{{ model_label|lower }}</strong> record. This page does not provide an undo action after confirmation.
+                </p>
+
+                <form method="post" class="mt-7 space-y-3" data-delete-form>
+                    {% csrf_token %}
+                    <button
+                        type="submit"
+                        class="btn btn-error h-12 w-full gap-2 rounded-xl text-sm font-bold shadow-sm shadow-error/15 transition duration-200 hover:-translate-y-0.5"
+                        data-delete-submit
+                        aria-describedby="delete-action-title"
+                    >
+                        <span class="material-symbols-rounded text-xl" aria-hidden="true" data-delete-icon>delete</span>
+                        <span data-delete-label>Confirm deletion</span>
+                    </button>
+
+                    {% if list_url %}
+                        <a href="{{ list_url }}" class="btn btn-ghost h-12 w-full gap-2 rounded-xl border border-base-300 text-sm font-semibold">
+                            <span class="material-symbols-rounded text-lg" aria-hidden="true">arrow_back</span>
+                            Cancel and return to list
+                        </a>
+                    {% elif list_url_name %}
+                        <a href="{% url list_url_name %}" class="btn btn-ghost h-12 w-full gap-2 rounded-xl border border-base-300 text-sm font-semibold">
+                            <span class="material-symbols-rounded text-lg" aria-hidden="true">arrow_back</span>
+                            Cancel and return to list
+                        </a>
+                    {% endif %}
+                </form>
+
+                <div class="mt-6 flex items-center gap-2 border-t border-base-300 pt-5 text-xs leading-5 text-base-content/45">
+                    <span class="material-symbols-rounded text-base" aria-hidden="true">lock</span>
+                    <span>Your request is submitted securely using the existing protected POST form.</span>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <style>
+        @keyframes cat-delete-enter {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .cat-delete-enter {
+            animation: cat-delete-enter 420ms cubic-bezier(.2, .75, .25, 1) both;
+        }
+
+        .cat-delete-enter:nth-child(2) {
+            animation-delay: 70ms;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .cat-delete-enter {
+                animation: none;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block script %}
+    {{ block.super }}
+    <script type="module" src="{% static 'scripts/catalog/catalog.js' %}"></script>
+    <script>
+        document.body.dataset.catPage = "delete";
+
+        (() => {
+            const deleteForm = document.querySelector("[data-delete-form]");
+
+            if (!deleteForm) {
+                return;
+            }
+
+            deleteForm.addEventListener("submit", () => {
+                if (deleteForm.dataset.submitting === "true") {
+                    return;
+                }
+
+                deleteForm.dataset.submitting = "true";
+
+                const submitButton = deleteForm.querySelector("[data-delete-submit]");
+                const submitLabel = deleteForm.querySelector("[data-delete-label]");
+                const submitIcon = deleteForm.querySelector("[data-delete-icon]");
+
+                if (submitButton) {
+                    submitButton.disabled = true;
+                    submitButton.setAttribute("aria-busy", "true");
+                }
+
+                if (submitLabel) {
+                    submitLabel.textContent = "Deleting…";
+                }
+
+                if (submitIcon) {
+                    submitIcon.textContent = "progress_activity";
+                    submitIcon.classList.add("animate-spin");
+                }
+            });
+        })();
+    </script>
+{% endblock %}

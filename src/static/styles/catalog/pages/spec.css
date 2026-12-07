@@ -1,0 +1,12 @@
+/* ==========================================================================
+   Catalog App — Spec List Page Styles
+   ========================================================================== */
+
+.cat-spec-tabs {
+    margin-bottom: 2rem;
+    width: fit-content;
+}
+
+.cat-spec-empty {
+    grid-column: 1 / -1;
+}

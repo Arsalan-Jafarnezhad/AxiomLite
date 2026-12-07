@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% load static %}
+{% load humanize %}
+{% block content %}
+<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <!-- =========================================================
+         Category Header
+         ========================================================= -->
+    <header class="mb-12 animate-slide-down">
+        <div class="card bg-base-100 border-base-200 shadow-xl overflow-hidden">
+            <div class="card-body p-6 md:p-8">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+                    <div class="flex items-center gap-4">
+                        <div class="size-16 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                            <span class="material-symbols-rounded text-3xl">category</span>
+                        </div>
+                        <div>
+                            <h1 class="text-3xl font-black tracking-tight md:text-4xl">{{ category.name }}</h1>
+                            {% if category.description %}
+                            <p class="mt-2 text-base-content/70">{{ category.description }}</p>
+                            {% endif %}
+                            {% if category.parent %}
+                            <div class="mt-3 flex items-center gap-2 text-sm text-base-content/50">
+                                <span class="material-symbols-rounded text-[18px]">arrow_upward</span>
+                                <a href="{{ category.parent.get_absolute_url }}"
+                                   class="hover:text-primary transition-colors">{{ category.parent.name }}</a>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="stats stats-horizontal lg:stats-vertical gap-4">
+                        <div class="stat">
+                            <div class="stat-title text-xs uppercase tracking-wide">Articles</div>
+                            <div class="stat-value text-3xl font-black text-primary">{{ total_articles }}</div>
+                        </div>
+                        {% if category.children.exists %}
+                        <div class="stat">
+                            <div class="stat-title text-xs uppercase tracking-wide">Subcategories</div>
+                            <div class="stat-value text-3xl font-black text-secondary">{{ category.children.count }}</div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- =========================================================
+         Subcategories
+         ========================================================= -->
+    {% if category.children.exists %}
+    <section class="mb-10 animate-slide-down">
+        <h2 class="text-xl font-bold mb-4 flex items-center gap-2">
+            <span class="material-symbols-rounded text-secondary">folder_open</span>
+            Subcategories
+        </h2>
+        <div class="flex flex-wrap gap-3">
+            {% for subcat in category.children.all %}
+            <a href="{{ subcat.get_absolute_url }}"
+               class="group inline-flex items-center gap-2 rounded-xl border border-base-300 bg-base-100 px-4 py-3 transition-all duration-200 hover:border-primary/30 hover:bg-primary/5 hover:shadow-md">
+                <span class="material-symbols-rounded text-[20px] text-secondary">folder</span>
+                <span class="font-medium">{{ subcat.name }}</span>
+                <span class="badge badge-ghost badge-sm">{{ subcat.get_articles_count }} articles</span>
+                <span class="material-symbols-rounded text-[17px] opacity-40 transition group-hover:translate-x-0.5 group-hover:opacity-100">
+                    arrow_forward
+                </span>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- =========================================================
+         Articles Grid
+         ========================================================= -->
+    <section>
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mb-8">
+            <div>
+                <h2 class="text-2xl font-bold tracking-tight">Articles in {{ category.name }}</h2>
+                <p class="mt-1 text-sm text-base-content/50">{{ total_articles }} article{{ total_articles|pluralize }} found.</p>
+            </div>
+        </div>
+        {% if articles %}
+        <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3">
+            {% for article in articles %}
+            <div class="animate-slide-up" style="animation-delay: {{ forloop.counter0 }}50ms;">
+                {% include "partials/article_card.html" %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="flex min-h-[300px] flex-col items-center justify-center rounded-3xl border border-dashed border-base-300 bg-base-200/50 px-6 text-center">
+            <div class="flex h-20 w-20 items-center justify-center rounded-2xl bg-base-300 text-base-content/40">
+                <span class="material-symbols-rounded text-4xl">auto_stories</span>
+            </div>
+            <h3 class="mt-6 text-xl font-bold">No articles yet</h3>
+            <p class="mt-2 max-w-md text-sm leading-6 text-base-content/50">
+                There aren't any published articles in this category yet.
+            </p>
+        </div>
+        {% endif %}
+        {% include "partials/pagination.html" %}
+    </section>
+</div>
+{% endblock %}
+{% block style %}
+    <style>
+    @keyframes slide-up {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-up { animation: slide-up 0.5s ease-out forwards; opacity: 0; }
+    .animate-slide-down { animation: slide-down 0.4s ease-out forwards; }
+    </style>
+{% endblock %}

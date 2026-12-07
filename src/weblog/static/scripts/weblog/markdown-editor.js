@@ -1,0 +1,473 @@
+class MarkdownEditor {
+    constructor(element) {
+        this.editor = element;
+
+        this.textarea = element.querySelector("[data-markdown-input]");
+
+        this.preview = element.querySelector("[data-markdown-preview]");
+
+        this.imageInput = element.querySelector("[data-markdown-image-input]");
+
+        this.status = element.querySelector("[data-markdown-status]");
+
+        this.csrfInput = element.querySelector("[data-markdown-csrf]");
+
+        this.uploadUrl = element.dataset.uploadUrl;
+        this.previewUrl = element.dataset.previewUrl;
+
+        this.bindEvents();
+
+        this.updateStatus();
+        this.addKeyboardShortcutHints();
+    }
+
+    bindEvents() {
+        this.editor.querySelectorAll("[data-action]").forEach((button) => {
+            button.addEventListener("click", () => {
+                this.handleAction(button.dataset.action);
+            });
+        });
+
+        if (this.textarea) {
+            this.textarea.addEventListener("input", () => {
+                this.updateStatus();
+            });
+
+            this.textarea.addEventListener("keydown", (event) => {
+                if (event.ctrlKey && event.key.toLowerCase() === "b") {
+                    event.preventDefault();
+                    this.wrapSelection("**", "**");
+                }
+                if (event.ctrlKey && event.key.toLowerCase() === "i") {
+                    event.preventDefault();
+                    this.wrapSelection("*", "*");
+                }
+                if (event.ctrlKey && event.key.toLowerCase() === "k") {
+                    event.preventDefault();
+                    this.insertLink();
+                }
+            });
+        }
+
+        if (this.imageInput) {
+            this.imageInput.addEventListener("change", () => {
+                this.uploadImage();
+            });
+        }
+    }
+
+    addKeyboardShortcutHints() {
+        const shortcuts = {
+            'bold': 'Ctrl+B',
+            'italic': 'Ctrl+I',
+            'link': 'Ctrl+K',
+        };
+        this.editor.querySelectorAll("[data-action]").forEach((button) => {
+            const action = button.dataset.action;
+            if (shortcuts[action]) {
+                button.setAttribute('data-shortcut', shortcuts[action]);
+            }
+        });
+    }
+
+    handleAction(action) {
+        if (
+            action !== "preview" &&
+            this.preview &&
+            !this.preview.classList.contains("hidden")
+        ) {
+            this.preview.classList.add("hidden");
+            this.textarea?.classList.remove("hidden");
+        }
+
+        const previewBtn = this.editor.querySelector('[data-action="preview"]');
+        switch (action) {
+            case "bold":
+                this.wrapSelection("**", "**");
+                break;
+            case "italic":
+                this.wrapSelection("*", "*");
+                break;
+            case "strikethrough":
+                this.wrapSelection("~~", "~~");
+                break;
+            case "h1":
+                this.insertPrefix("# ");
+                break;
+            case "h2":
+                this.insertPrefix("## ");
+                break;
+            case "h3":
+                this.insertPrefix("### ");
+                break;
+            case "bullet-list":
+                this.insertPrefix("- ");
+                break;
+            case "numbered-list":
+                this.insertPrefix("1. ");
+                break;
+            case "quote":
+                this.insertPrefix("> ");
+                break;
+            case "link":
+                this.insertLink();
+                break;
+            case "image":
+                this.openImagePicker();
+                break;
+            case "code":
+                this.wrapSelection("`", "`");
+                break;
+            case "code-block":
+                this.insertCodeBlock();
+                break;
+            case "horizontal-rule":
+                this.insertText("\n\n---\n\n");
+                break;
+            case "table":
+                this.insertTable();
+                break;
+            case "preview":
+                this.togglePreview();
+                break;
+        }
+        if (previewBtn && action !== "preview") {
+            previewBtn.setAttribute('aria-pressed', 'false');
+        }
+    }
+
+    openImagePicker() {
+        if (!this.imageInput) {
+            this.setStatus("Image upload is unavailable.", true);
+            return;
+        }
+        this.imageInput.click();
+    }
+
+    async uploadImage() {
+        const file = this.imageInput?.files?.[0];
+
+        if (!file) {
+            return;
+        }
+
+        if (!this.uploadUrl) {
+            this.setStatus("Image upload URL is missing.", true);
+            return;
+        }
+
+        const csrfToken = this.getCsrfToken();
+
+        if (!csrfToken) {
+            this.setStatus("CSRF token is missing.", true);
+            console.error("MarkdownEditor: CSRF token was not found.");
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append("image", file);
+
+        this.setStatus("Uploading image...");
+
+        try {
+            const response = await fetch(this.uploadUrl, {
+                method: "POST",
+                body: formData,
+                credentials: "same-origin",
+                headers: {
+                    "X-CSRFToken": csrfToken,
+                },
+            });
+
+            let data = {};
+            try {
+                data = await response.json();
+            } catch {
+                data = {};
+            }
+
+            if (!response.ok) {
+                throw new Error(
+                    data.error ||
+                    data.detail ||
+                    `Image upload failed (${response.status}).`,
+                );
+            }
+
+            if (!data.url) {
+                throw new Error("Server did not return an image URL.");
+            }
+
+            const alt = file.name
+                .replace(/\.[^/.]+$/, "")
+                .replace(/[-_]+/g, " ");
+
+            this.insertText(`![${alt}](${data.url})`);
+            this.setStatus("Image uploaded.");
+        } catch (error) {
+            console.error("Markdown image upload failed:", error);
+            this.setStatus(error.message || "Image upload failed.", true);
+        } finally {
+            this.imageInput.value = "";
+        }
+    }
+
+    getCsrfToken() {
+        const input = document.querySelector('input[name="csrfmiddlewaretoken"]');
+        if (input?.value) {
+            return input.value;
+        }
+        return this.getCookie("csrftoken");
+    }
+
+    wrapSelection(before, after) {
+        if (!this.textarea) return;
+
+        const start = this.textarea.selectionStart;
+        const end = this.textarea.selectionEnd;
+        const value = this.textarea.value;
+        const selected = value.slice(start, end);
+        const text = selected || "text";
+        const replacement = before + text + after;
+
+        this.textarea.setRangeText(replacement, start, end, "select");
+        this.focus();
+        this.updateStatus();
+    }
+
+    insertText(text) {
+        if (!this.textarea) return;
+
+        const start = this.textarea.selectionStart;
+        const end = this.textarea.selectionEnd;
+
+        this.textarea.setRangeText(text, start, end, "end");
+        this.focus();
+        this.updateStatus();
+    }
+
+    insertPrefix(prefix) {
+        if (!this.textarea) return;
+
+        const start = this.textarea.selectionStart;
+        const end = this.textarea.selectionEnd;
+        const value = this.textarea.value;
+        const selected = value.slice(start, end);
+
+        if (!selected) {
+            const lineStart = value.lastIndexOf("\n", start - 1) + 1;
+            this.textarea.setRangeText(prefix, lineStart, lineStart, "end");
+            this.focus();
+            this.updateStatus();
+            return;
+        }
+
+        const replacement = selected
+            .split("\n")
+            .map((line) => {
+                if (!line.trim()) return prefix.trimEnd();
+                return prefix + line;
+            })
+            .join("\n");
+
+        this.textarea.setRangeText(replacement, start, end, "select");
+        this.focus();
+        this.updateStatus();
+    }
+
+    insertLink() {
+        if (!this.textarea) return;
+
+        const start = this.textarea.selectionStart;
+        const end = this.textarea.selectionEnd;
+        const selected = this.textarea.value.slice(start, end);
+
+        const url = window.prompt("Enter URL:", "https://");
+        if (!url) return;
+
+        const label = selected || "link";
+        this.textarea.setRangeText(`[${label}](${url})`, start, end, "end");
+        this.focus();
+        this.updateStatus();
+    }
+
+    insertCodeBlock() {
+        if (!this.textarea) return;
+
+        const start = this.textarea.selectionStart;
+        const end = this.textarea.selectionEnd;
+        const selected = this.textarea.value.slice(start, end);
+
+        const language = window.prompt("Programming language:", "python");
+        if (language === null) return;
+
+        const lang = language.trim();
+        const content = selected || 'print("Hello, world!")';
+        const replacement = "```" + lang + "\n" + content + "\n```";
+
+        this.textarea.setRangeText(replacement, start, end, "select");
+        this.focus();
+        this.updateStatus();
+    }
+
+    insertTable() {
+        const table = [
+            "",
+            "| Column 1 | Column 2 | Column 3 |",
+            "| --- | --- | --- |",
+            "| Value | Value | Value |",
+            "| Value | Value | Value |",
+            "",
+        ].join("\n");
+
+        this.insertText(table);
+    }
+
+    async togglePreview() {
+        if (!this.preview || !this.textarea) return;
+
+        const previewBtn = this.editor.querySelector('[data-action="preview"]');
+        const previewVisible = !this.preview.classList.contains("hidden");
+
+        if (previewVisible) {
+            this.preview.classList.add("hidden");
+            this.textarea.classList.remove("hidden");
+            this.preview.setAttribute("aria-hidden", "true");
+            this.textarea.setAttribute("aria-hidden", "false");
+            if (previewBtn) previewBtn.setAttribute('aria-pressed', 'false');
+            return;
+        }
+
+        if (!this.previewUrl) {
+            this.setStatus("Markdown preview URL is missing.", true);
+            return;
+        }
+
+        const csrfToken = this.getCsrfToken();
+        if (!csrfToken) {
+            this.setStatus("CSRF token is missing.", true);
+            return;
+        }
+
+        this.setStatus("Rendering preview...");
+
+        try {
+            const response = await fetch(this.previewUrl, {
+                method: "POST",
+                credentials: "same-origin",
+                headers: {
+                    "Accept": "application/json",
+                    "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+                    "X-CSRFToken": csrfToken,
+                },
+                body: new URLSearchParams({
+                    content: this.textarea.value,
+                }),
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.error || `Markdown preview failed (${response.status}).`,
+                );
+            }
+
+            if (typeof data.html !== "string") {
+                throw new Error("The preview server returned an invalid response.");
+            }
+
+            this.preview.innerHTML = data.html;
+            this.preview.classList.remove("hidden");
+            this.textarea.classList.add("hidden");
+            this.preview.setAttribute("aria-hidden", "false");
+            this.textarea.setAttribute("aria-hidden", "true");
+
+            if (previewBtn) previewBtn.setAttribute("aria-pressed", "true");
+            this.setStatus("Preview updated.");
+        } catch (error) {
+            console.error("Markdown preview failed:", error);
+            this.setStatus(error.message || "Markdown preview failed.", true);
+        }
+    }
+
+    updateStatus() {
+        if (!this.status || !this.textarea) return;
+
+        const text = this.textarea.value;
+        const characters = text.length;
+        const words = text.trim().split(/\s+/).filter(Boolean).length;
+        const lines = text.split("\n").length;
+
+        const leftSection = this.status.querySelector(".markdown-status-left");
+        const rightSection = this.status.querySelector(".markdown-status-right");
+
+        if (leftSection) {
+            leftSection.innerHTML = `
+                <div class="markdown-status-item">
+                    <span class="material-symbols-rounded" aria-hidden="true">format_list_numbered</span>
+                    <span class="markdown-status-count">${lines.toLocaleString()}</span>
+                    <span class="markdown-status-label">Lines</span>
+                </div>
+                <div class="markdown-status-item">
+                    <span class="material-symbols-rounded" aria-hidden="true">short_text</span>
+                    <span class="markdown-status-count">${words.toLocaleString()}</span>
+                    <span class="markdown-status-label">Words</span>
+                </div>
+            `;
+        }
+
+        if (rightSection) {
+            rightSection.innerHTML = `
+                <div class="markdown-status-item">
+                    <span class="material-symbols-rounded" aria-hidden="true">text_fields</span>
+                    <span class="markdown-status-count">${characters.toLocaleString()}</span>
+                    <span class="markdown-status-label">Chars</span>
+                </div>
+            `;
+        }
+    }
+
+    setStatus(message, error = false) {
+        if (!this.status) return;
+
+        const leftSection = this.status.querySelector(".markdown-status-left");
+        const rightSection = this.status.querySelector(".markdown-status-right");
+
+        if (leftSection) {
+            leftSection.innerHTML = `
+                <div class="markdown-status-item markdown-status-message" style="color: ${error ? '#f87171' : '#9aa8bd'};">
+                    <span class="material-symbols-rounded" aria-hidden="true">${error ? 'error' : 'check_circle'}</span>
+                    <span>${message}</span>
+                </div>
+            `;
+        }
+
+        if (rightSection) {
+            rightSection.innerHTML = "";
+        }
+    }
+
+    focus() {
+        if (this.textarea) {
+            this.textarea.focus();
+        }
+    }
+
+    getCookie(name) {
+        const cookies = document.cookie.split(";");
+        for (const cookie of cookies) {
+            const trimmed = cookie.trim();
+            if (trimmed.startsWith(`${name}=`)) {
+                return decodeURIComponent(trimmed.slice(name.length + 1));
+            }
+        }
+        return null;
+    }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll("[data-markdown-editor]").forEach((element) => {
+        new MarkdownEditor(element);
+    });
+});

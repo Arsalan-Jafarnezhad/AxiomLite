@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% load static %}
+{% load humanize %}
+{% load weblog_tags %}
+{% block content %}
+<div class="mx-auto max-w-7xl space-y-10 px-4 sm:px-6 lg:px-8">
+    <!-- =========================================================
+         Page Header
+         ========================================================= -->
+    <header class="relative overflow-hidden rounded-3xl border border-base-200 bg-gradient-to-br from-primary/5 via-base-100 to-secondary/5 shadow-xl">
+        <div class="absolute inset-0 overflow-hidden">
+            <div class="absolute -top-24 -right-24 size-56 rounded-full bg-primary/10 blur-3xl"></div>
+            <div class="absolute -bottom-32 -left-20 size-48 rounded-full bg-secondary/10 blur-3xl"></div>
+        </div>
+        <div class="relative px-6 py-10 md:px-12 md:py-14">
+            <div class="flex justify-center mb-6">
+                <a href="{% url 'weblog:dashboard:index' %}"
+                   class="btn btn-sm btn-ghost gap-2 rounded-full border border-base-300 bg-base-100/70 backdrop-blur">
+                    <span class="material-symbols-rounded text-[18px]">dashboard</span>
+                    Dashboard
+                </a>
+            </div>
+            <div class="mx-auto max-w-3xl text-center">
+                <div class="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-primary">
+                    <span class="material-symbols-rounded text-[16px]">auto_stories</span>
+                    Weblog
+                </div>
+                <h1 class="text-4xl font-black tracking-tight md:text-5xl lg:text-6xl">Articles</h1>
+                <p class="mx-auto mt-4 max-w-2xl text-base leading-7 text-base-content/60 md:text-lg">
+                    Explore ideas, tutorials, stories, and the latest articles
+                    from our weblog.
+                </p>
+            </div>
+            <div class="mt-10 flex justify-center">
+                <div class="stats overflow-hidden border border-base-300 bg-base-100/70 shadow-sm backdrop-blur-sm rounded-2xl">
+                    <div class="stat px-6 py-4 border-r border-base-200 last:border-r-0">
+                        <div class="stat-title text-xs uppercase tracking-wide">Articles</div>
+                        <div class="stat-value text-3xl font-black">
+                            {{ page_obj.paginator.count|default:articles|length }}
+                        </div>
+                    </div>
+                    <div class="stat px-6 py-4 border-r border-base-200 last:border-r-0">
+                        <div class="stat-title text-xs uppercase tracking-wide">Categories</div>
+                        <div class="stat-value text-3xl font-black">
+                            {{ categories|length|default:"0" }}
+                        </div>
+                    </div>
+                    <div class="stat px-6 py-4">
+                        <div class="stat-title text-xs uppercase tracking-wide">Reading</div>
+                        <div class="stat-value text-3xl font-black flex items-center justify-center gap-2">
+                            <span class="material-symbols-rounded text-[28px]">menu_book</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- =========================================================
+         Search & Filter Bar
+         ========================================================= -->
+    <section class="relative">
+        <div class="flex flex-col gap-4 rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm md:flex-row md:items-center">
+            <form method="get" class="group relative flex-1">
+                <span class="material-symbols-rounded pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-base-content/40 transition group-focus-within:text-primary">
+                    search
+                </span>
+                <input type="search"
+                       name="search"
+                       value="{{ request.GET.search|default:'' }}"
+                       placeholder="Search articles by title, content, or author..."
+                       autocomplete="off"
+                       class="input input-bordered h-12 w-full rounded-xl bg-base-100 pl-12 pr-24 transition focus:border-primary focus:bg-base-100 focus:outline-none focus:ring-2 focus:ring-primary/10" />
+                <button type="submit"
+                        class="btn btn-primary btn-sm absolute right-1.5 top-1/2 h-9 -translate-y-1/2 rounded-lg hidden sm:block">
+                    Search
+                </button>
+                <button type="submit"
+                        class="btn btn-primary btn-sm absolute right-1.5 top-1/2 h-9 -translate-y-1/2 rounded-lg sm:hidden">
+                    <span class="material-symbols-rounded">search</span>
+                </button>
+            </form>
+            <div class="hidden items-center gap-2 rounded-xl bg-base-200 px-4 py-3 text-xs text-base-content/50 lg:flex">
+                <span class="material-symbols-rounded text-[18px]">tips_and_updates</span>
+                Search by title, content, or author
+            </div>
+        </div>
+    </section>
+
+    <!-- =========================================================
+         Active Filters & Results Header
+         ========================================================= -->
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+            <h2 class="text-2xl font-bold tracking-tight">Latest articles</h2>
+            <p class="mt-1 text-sm text-base-content/50">Fresh content from the weblog.</p>
+        </div>
+        {% if request.GET.search or request.GET.category or request.GET.tag %}
+        <div class="flex flex-wrap items-center gap-2">
+            {% if request.GET.search %}
+            <span class="text-sm text-base-content/50">Results for</span>
+            <span class="badge badge-primary badge-outline max-w-[220px] truncate">"{{ request.GET.search }}"</span>
+            {% endif %}
+            {% if request.GET.category %}
+            <span class="text-sm text-base-content/50">in</span>
+            <span class="badge badge-secondary badge-outline max-w-[180px] truncate">{{ request.GET.category }}</span>
+            {% endif %}
+            {% if request.GET.tag %}
+            <span class="text-sm text-base-content/50">tagged</span>
+            <span class="badge badge-accent badge-outline max-w-[180px] truncate">#{{ request.GET.tag }}</span>
+            {% endif %}
+            <a href="{% url 'weblog:articles' %}"
+               class="btn btn-ghost btn-xs rounded-xl gap-1.5"
+               title="Clear filters">
+                <span class="material-symbols-rounded text-[17px]">close</span>
+                Clear
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- =========================================================
+         Articles Grid
+         ========================================================= -->
+    {% if articles %}
+    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3">
+        {% for article in articles %}
+        <div class="animate-slide-up" style="animation-delay: {{ forloop.counter0 }}50ms;">
+            {% include "partials/article_card.html" %}
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <!-- Empty State -->
+    <div class="flex min-h-[400px] flex-col items-center justify-center rounded-3xl border border-dashed border-base-300 bg-base-200/50 px-6 text-center">
+        <div class="flex h-24 w-24 items-center justify-center rounded-2xl bg-base-300 text-base-content/40">
+            <span class="material-symbols-rounded text-5xl">
+                {% if request.GET.search %} search_off {% else %} auto_stories {% endif %}
+            </span>
+        </div>
+        <h3 class="mt-6 text-xl font-bold">
+            {% if request.GET.search %} No articles found {% else %} No articles yet {% endif %}
+        </h3>
+        <p class="mt-2 max-w-md text-sm leading-6 text-base-content/50">
+            {% if request.GET.search %} We couldn't find any articles matching
+                "{{ request.GET.search }}". Try a different keyword. {% else %}
+                There aren't any published articles available yet. Check back soon
+                for new content. {% endif %}
+        </p>
+        {% if request.GET.search %}
+        <a href="{% url 'weblog:articles' %}"
+           class="btn btn-primary mt-6 gap-2 rounded-xl">
+            <span class="material-symbols-rounded text-[18px]">restart_alt</span>
+            Clear search
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- =========================================================
+         Pagination
+         ========================================================= -->
+    {% if is_paginated %}
+    <div class="border-t border-base-300 pt-8">
+        {% include "partials/pagination.html" %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+{% block style %}
+    <style>
+    @keyframes slide-up {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-up { animation: slide-up 0.5s ease-out forwards; opacity: 0; }
+    </style>
+{% endblock %}
+{% block script %}
+    <script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const searchInput = document.querySelector('input[name="search"]');
+
+        if (!searchInput) {
+            return;
+        }
+
+        document.addEventListener("keydown", (event) => {
+            if (
+                (event.ctrlKey || event.metaKey) &&
+                event.key.toLowerCase() === "k"
+            ) {
+                event.preventDefault();
+                searchInput.focus();
+                searchInput.select();
+            }
+        });
+
+        searchInput.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && searchInput.value) {
+                searchInput.value = "";
+                searchInput.form.submit();
+            }
+        });
+    });
+    </script>
+{% endblock %}

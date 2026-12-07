@@ -1,0 +1,464 @@
+{% extends "base.html" %}
+
+{% block title %}Order {{ object.order_id }} — Catalog{% endblock %}
+
+{% block content %}
+    <main id="top" class="mx-auto w-full max-w-7xl px-4 pb-14 pt-5 sm:px-6 lg:px-8">
+        {% include "catalog/components/page_header.html" with variant="toolbar" show_breadcrumb=True parent_label="Orders" parent_url_name="catalog:order-list" current_label=object.order_id copy_value=object.order_id copy_label="Copy reference" secondary_url_name="catalog:order-list" secondary_label="All orders" secondary_icon="arrow_back" only %}
+
+        <!-- Order overview -->
+        <section class="relative isolate overflow-hidden rounded-3xl border border-base-300/70 bg-base-100 shadow-sm">
+            <div class="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-br from-primary/[0.09] via-transparent to-secondary/[0.07]"></div>
+            <div class="flex flex-col gap-6 p-5 sm:p-7 lg:flex-row lg:items-end lg:justify-between lg:p-8">
+                <div class="min-w-0">
+                    <div class="mb-3 flex flex-wrap items-center gap-2">
+                        {% include "catalog/components/badge.html" with text="Order" variant="primary" size="sm" appearance="outline" icon="receipt_long" only %}
+                        {% include "catalog/components/badge.html" with text=object.get_status_display variant=object.status_class|default:"neutral" size="lg" appearance="soft" dot=True only %}
+                        {% if object.is_removed %}{% include "catalog/components/badge.html" with text="Removed" variant="error" size="sm" appearance="soft" icon="delete" only %}{% endif %}
+                    </div>
+                    <h1 class="break-all text-2xl font-black tracking-tight text-base-content sm:text-3xl lg:text-4xl">
+                        {{ object.order_id }}
+                    </h1>
+                    <p class="mt-2 max-w-2xl text-sm leading-6 text-base-content/55">
+                        Order placed by <strong class="font-semibold text-base-content/80">{{ object.user }}</strong>
+                        <span class="mx-1 text-base-content/25">·</span>
+                        {{ object.created|date:"M j, Y · H:i" }}
+                    </p>
+                    <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-base-content/45">
+                        <span class="inline-flex items-center gap-1.5">
+                            <span class="material-symbols-rounded text-base">inventory_2</span>
+                            {{ items|length }} line item{{ items|length|pluralize }}
+                        </span>
+                        <span class="inline-flex items-center gap-1.5">
+                            <span class="material-symbols-rounded text-base">payments</span>
+                            {{ object.currency }} order currency
+                        </span>
+                        {% if object.off_code %}
+                            <span class="inline-flex items-center gap-1.5">
+                                <span class="material-symbols-rounded text-base">sell</span>
+                                Coupon {{ object.off_code.code }}
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="flex shrink-0 flex-wrap gap-2">
+                    {% if update_url %}
+                        <a href="{{ update_url }}" class="btn btn-primary gap-2">
+                            <span class="material-symbols-rounded">edit</span>
+                            Edit order
+                        </a>
+                    {% endif %}
+                    {% if delete_url %}
+                        <a href="{{ delete_url }}" class="btn btn-ghost btn-square text-error hover:bg-error/10" title="Delete order" aria-label="Delete order">
+                            <span class="material-symbols-rounded">delete</span>
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Order status progress -->
+            {% if object.status == 5 or object.status == 6 %}
+                <div class="mx-5 mb-5 flex items-start gap-3 rounded-2xl border p-4 sm:mx-7 sm:mb-7 lg:mx-8 {% if object.status == 5 %}border-error/25 bg-error/5{% else %}border-warning/30 bg-warning/5{% endif %}">
+                    <span class="material-symbols-rounded mt-0.5 text-2xl {% if object.status == 5 %}text-error{% else %}text-warning{% endif %}">{% if object.status == 5 %}cancel{% else %}currency_exchange{% endif %}</span>
+                    <div class="min-w-0">
+                        <p class="font-bold text-base-content">{% if object.status == 5 %}This order was cancelled{% else %}This order was refunded{% endif %}</p>
+                        <p class="mt-1 text-sm leading-6 text-base-content/60">
+                            {% if object.status == 5 %}
+                                {% if object.cancelled_at %}Cancelled on {{ object.cancelled_at|date:"M j, Y · H:i" }}.{% else %}The order is in a cancelled state.{% endif %}
+                            {% else %}
+                                The order is in a refunded state. Review the payment record for payment-side refund details.
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            {% else %}
+                <div class="border-t border-base-300/60 px-5 py-5 sm:px-7 lg:px-8">
+                    <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="text-xs font-bold uppercase tracking-[0.14em] text-base-content/45">Fulfilment progress</h2>
+                        <span class="text-xs font-medium text-base-content/45">{{ object.get_status_display }}</span>
+                    </div>
+                    <ol class="order-progress grid grid-cols-5 gap-1" aria-label="Order fulfilment progress">
+                        <li class="order-progress-step {% if object.status > 0 %}is-complete{% endif %} {% if object.status == 0 %}is-current{% endif %}">
+                            <span class="order-progress-marker"><span class="material-symbols-rounded">{% if object.status > 0 %}check{% else %}shopping_bag{% endif %}</span></span>
+                            <span class="order-progress-label">Placed</span>
+                            {% if object.status == 0 %}<span class="sr-only">Current step</span>{% endif %}
+                        </li>
+                        <li class="order-progress-step {% if object.status > 1 %}is-complete{% endif %} {% if object.status == 1 %}is-current{% endif %}">
+                            <span class="order-progress-marker"><span class="material-symbols-rounded">{% if object.status > 1 %}check{% else %}payments{% endif %}</span></span>
+                            <span class="order-progress-label">Paid</span>
+                        </li>
+                        <li class="order-progress-step {% if object.status > 2 %}is-complete{% endif %} {% if object.status == 2 %}is-current{% endif %}">
+                            <span class="order-progress-marker"><span class="material-symbols-rounded">{% if object.status > 2 %}check{% else %}inventory{% endif %}</span></span>
+                            <span class="order-progress-label">Processing</span>
+                        </li>
+                        <li class="order-progress-step {% if object.status > 3 %}is-complete{% endif %} {% if object.status == 3 %}is-current{% endif %}">
+                            <span class="order-progress-marker"><span class="material-symbols-rounded">{% if object.status > 3 %}check{% else %}local_shipping{% endif %}</span></span>
+                            <span class="order-progress-label">Shipped</span>
+                            {% if object.shipped_at %}<span class="order-progress-date">{{ object.shipped_at|date:"M j" }}</span>{% endif %}
+                        </li>
+                        <li class="order-progress-step {% if object.status >= 4 %}is-complete{% endif %} {% if object.status == 4 %}is-current{% endif %}">
+                            <span class="order-progress-marker"><span class="material-symbols-rounded">{% if object.status >= 4 %}check{% else %}task_alt{% endif %}</span></span>
+                            <span class="order-progress-label">Delivered</span>
+                            {% if object.delivered_at %}<span class="order-progress-date">{{ object.delivered_at|date:"M j" }}</span>{% endif %}
+                        </li>
+                    </ol>
+                </div>
+            {% endif %}
+        </section>
+
+        <!-- Key figures -->
+        <section class="mt-5 grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Order summary">
+            {% include "catalog/components/stat_card.html" with label="Order total" value=object.final_amount_display description=object.currency icon="payments" tone="primary" only %}
+            {% include "catalog/components/stat_card.html" with label="Items" value=items|length description="Distinct product lines" icon="shopping_bag" tone="info" only %}
+            {% if object.off_code %}
+                {% include "catalog/components/stat_card.html" with label="Coupon savings" value=object.coupon_discount_amount description=object.off_code.code icon="local_offer" tone="success" only %}
+            {% else %}
+                {% include "catalog/components/stat_card.html" with label="Coupon savings" value=object.coupon_discount_amount description="No coupon applied" icon="local_offer" tone="success" only %}
+            {% endif %}
+            {% if payment %}
+                {% with payment.get_payment_method_display|default:"Method not set" as payment_method_label %}
+                    {% include "catalog/components/stat_card.html" with label="Payment" value=payment.get_status_display description=payment_method_label icon="credit_card" tone="secondary" only %}
+                {% endwith %}
+            {% else %}
+                {% include "catalog/components/stat_card.html" with label="Payment" value="Not recorded" description="No payment linked" icon="credit_card" tone="secondary" only %}
+            {% endif %}
+        </section>
+
+        <!-- Items and totals -->
+        <section class="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(300px,.75fr)]">
+            <div class="min-w-0 overflow-hidden rounded-2xl border border-base-300/70 bg-base-100 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-base-300/70 px-5 py-4 sm:px-6">
+                    <div>
+                        <h2 class="flex items-center gap-2 text-lg font-bold text-base-content">
+                            <span class="material-symbols-rounded text-primary">shopping_bag</span>
+                            Order items
+                        </h2>
+                        <p class="mt-1 text-xs text-base-content/45">Products and prices captured when this order was placed.</p>
+                    </div>
+                    {% if items|length == 1 %}
+                        {% include "catalog/components/badge.html" with text=items|length suffix=" line item" variant="neutral" size="sm" appearance="soft" only %}
+                    {% else %}
+                        {% include "catalog/components/badge.html" with text=items|length suffix=" line items" variant="neutral" size="sm" appearance="soft" only %}
+                    {% endif %}
+                </div>
+
+                {% if items %}
+                    <div class="divide-y divide-base-300/60">
+                        {% for item in items %}
+                            <article class="flex flex-col gap-4 px-5 py-4 transition-colors hover:bg-base-200/25 sm:flex-row sm:items-center sm:px-6">
+                                <div class="flex min-w-0 flex-1 items-center gap-3">
+                                    <span class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-base-200 text-base-content/45">
+                                        <span class="material-symbols-rounded text-2xl">{% if item.product_slug %}inventory_2{% else %}inventory{% endif %}</span>
+                                    </span>
+                                    <div class="min-w-0">
+                                        {% if item.product_slug %}
+                                            <a href="{% url 'catalog:product-detail' slug=item.product_slug %}" class="line-clamp-2 font-semibold text-base-content transition-colors hover:text-primary">{{ item.product_name }}</a>
+                                        {% else %}
+                                            <p class="line-clamp-2 font-semibold text-base-content/55">{{ item.product_name }}</p>
+                                            <span class="mt-1 inline-flex items-center gap-1 text-[11px] text-base-content/40"><span class="material-symbols-rounded text-xs">info</span>Product record unavailable</span>
+                                        {% endif %}
+                                        <p class="mt-1 text-xs text-base-content/45">Unit price: {{ item.price_display }}</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between gap-5 sm:justify-end">
+                                    <div class="text-left sm:w-16 sm:text-center">
+                                        <span class="block text-[10px] font-bold uppercase tracking-wider text-base-content/35">Quantity</span>
+                                        <span class="mt-1 block font-semibold tabular-nums">{{ item.quantity }}</span>
+                                    </div>
+                                    <div class="text-right sm:w-36">
+                                        <span class="block text-[10px] font-bold uppercase tracking-wider text-base-content/35">Line total</span>
+                                        <strong class="mt-1 block break-words text-base font-bold tabular-nums text-base-content">{{ item.subtotal_display }}</strong>
+                                    </div>
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="flex flex-col items-center justify-center px-6 py-14 text-center">
+                        <span class="material-symbols-rounded text-5xl text-base-content/20">shopping_cart</span>
+                        <h3 class="mt-3 font-bold text-base-content/70">No items on this order</h3>
+                        <p class="mt-1 max-w-sm text-sm leading-6 text-base-content/45">This order does not currently contain any product lines.</p>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Amount breakdown -->
+            <aside class="h-fit rounded-2xl border border-base-300/70 bg-base-100 p-5 shadow-sm sm:p-6">
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-rounded text-success">calculate</span>
+                    <h2 class="text-lg font-bold">Amount breakdown</h2>
+                </div>
+                <div class="mt-5 space-y-4 text-sm">
+                    <div class="flex items-start justify-between gap-4">
+                        <span class="text-base-content/55">Subtotal</span>
+                        <strong class="text-right font-semibold tabular-nums">{{ object.subtotal_amount_display }}</strong>
+                    </div>
+                    <div class="flex items-start justify-between gap-4">
+                        <span class="text-base-content/55">Coupon discount</span>
+                        <strong class="text-right font-semibold tabular-nums text-success">− {{ object.coupon_discount_amount }}</strong>
+                    </div>
+                    {% if object.off_code %}
+                        <div class="flex items-center justify-between gap-3 rounded-xl bg-success/5 px-3 py-2.5">
+                            <span class="inline-flex items-center gap-1.5 text-xs font-medium text-success"><span class="material-symbols-rounded text-base">sell</span>Applied coupon</span>
+                            <span class="font-mono text-xs font-bold text-success">{{ object.off_code.code }}</span>
+                        </div>
+                    {% endif %}
+                    <div class="border-t border-dashed border-base-300 pt-4">
+                        <div class="flex items-start justify-between gap-4">
+                            <span class="font-bold text-base-content">Total due</span>
+                            <strong class="text-right text-xl font-black tracking-tight text-primary tabular-nums">{{ object.final_amount_display }}</strong>
+                        </div>
+                        <p class="mt-1 text-right text-[11px] text-base-content/40">All values in {{ object.currency }}</p>
+                    </div>
+                </div>
+                {% if payment %}
+                    <a href="{% url 'catalog:payment-detail' payment_id=payment.payment_id %}" class="btn btn-outline btn-primary mt-5 w-full gap-2">
+                        <span class="material-symbols-rounded">receipt_long</span>
+                        Open payment record
+                    </a>
+                {% else %}
+                    <div class="mt-5 flex items-start gap-2 rounded-xl bg-base-200/60 p-3 text-xs leading-5 text-base-content/50">
+                        <span class="material-symbols-rounded mt-0.5 text-base">info</span>
+                        There is no payment record associated with this order yet.
+                    </div>
+                {% endif %}
+            </aside>
+        </section>
+
+        <!-- Customer and payment details -->
+        <section class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <!-- Customer and addresses -->
+            <div class="rounded-2xl border border-base-300/70 bg-base-100 p-5 shadow-sm sm:p-6">
+                <div class="flex items-center gap-3">
+                    <span class="flex size-11 items-center justify-center rounded-xl bg-info/10 text-info"><span class="material-symbols-rounded text-2xl">person</span></span>
+                    <div>
+                        <h2 class="font-bold text-base-content">Customer & addresses</h2>
+                        <p class="text-xs text-base-content/45">Customer information captured for this order</p>
+                    </div>
+                </div>
+                <div class="mt-5 rounded-xl bg-base-200/40 p-4">
+                    <p class="font-semibold text-base-content">{{ object.user.get_full_name|default:object.user.username|default:object.user }}</p>
+                    {% if object.user.email %}<p class="mt-1 break-all text-sm text-base-content/55">{{ object.user.email }}</p>{% endif %}
+                    <p class="mt-2 text-xs text-base-content/40">Customer account · #{{ object.user.pk }}</p>
+                </div>
+                <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div class="min-w-0">
+                        <h3 class="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-base-content/45"><span class="material-symbols-rounded text-base">local_shipping</span>Shipping address</h3>
+                        {% if object.shipping_address %}
+                            <p class="whitespace-pre-line break-words text-sm leading-6 text-base-content/75">{{ object.shipping_address }}</p>
+                        {% else %}
+                            <p class="text-sm italic text-base-content/35">No shipping address captured.</p>
+                        {% endif %}
+                    </div>
+                    <div class="min-w-0 sm:border-l sm:border-base-300/60 sm:pl-4">
+                        <h3 class="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-base-content/45"><span class="material-symbols-rounded text-base">receipt</span>Billing address</h3>
+                        {% if object.billing_address %}
+                            <p class="whitespace-pre-line break-words text-sm leading-6 text-base-content/75">{{ object.billing_address }}</p>
+                        {% else %}
+                            <p class="text-sm italic text-base-content/35">No billing address captured.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment details -->
+            <div class="rounded-2xl border border-base-300/70 bg-base-100 p-5 shadow-sm sm:p-6">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <span class="flex size-11 items-center justify-center rounded-xl bg-secondary/10 text-secondary"><span class="material-symbols-rounded text-2xl">credit_card</span></span>
+                        <div>
+                            <h2 class="font-bold text-base-content">Payment information</h2>
+                            <p class="text-xs text-base-content/45">Gateway and transaction details</p>
+                        </div>
+                    </div>
+                    {% if payment %}{% include "catalog/components/badge.html" with text=payment.get_status_display variant=payment.status_class|default:"neutral" size="sm" appearance="soft" dot=True only %}{% endif %}
+                </div>
+                {% if payment %}
+                    <div class="mt-5 flex flex-wrap items-end justify-between gap-3 rounded-xl bg-base-200/40 p-4">
+                        <div class="min-w-0">
+                            <p class="text-xs text-base-content/45">Charged amount</p>
+                            <p class="mt-1 break-words text-2xl font-black tracking-tight text-base-content">{{ payment.amount_display }}</p>
+                        </div>
+                        {% include "catalog/components/badge.html" with text=payment.amount.currency variant="neutral" size="sm" appearance="soft" only %}
+                    </div>
+                    <dl class="mt-4 grid grid-cols-1 gap-x-5 gap-y-4 text-sm sm:grid-cols-2">
+                        <div class="min-w-0"><dt class="text-xs text-base-content/45">Payment method</dt><dd class="mt-1 break-words font-semibold">{{ payment.get_payment_method_display|default:"Not specified" }}</dd></div>
+                        <div class="min-w-0"><dt class="text-xs text-base-content/45">Transaction ID</dt><dd class="mt-1 break-all font-mono text-xs font-semibold">{{ payment.transaction_id|default:"Not assigned" }}</dd></div>
+                        <div class="min-w-0"><dt class="text-xs text-base-content/45">Payment reference</dt><dd class="mt-1 break-all font-mono text-xs font-semibold">{{ payment.payment_id }}</dd></div>
+                        <div class="min-w-0"><dt class="text-xs text-base-content/45">Paid at</dt><dd class="mt-1 font-semibold">{% if payment.paid_at %}{{ payment.paid_at|date:"M j, Y · H:i" }}{% else %}Not paid{% endif %}</dd></div>
+                    </dl>
+                    <div class="mt-5 flex flex-wrap gap-2">
+                        <a href="{% url 'catalog:payment-detail' payment_id=payment.payment_id %}" class="btn btn-primary btn-sm gap-2"><span class="material-symbols-rounded text-base">open_in_new</span>View payment</a>
+                        <button type="button" class="btn btn-ghost btn-sm gap-2" data-copy-value="{{ payment.payment_id }}"><span class="material-symbols-rounded text-base">content_copy</span>Copy payment ID</button>
+                    </div>
+                {% else %}
+                    <div class="mt-5 flex min-h-44 flex-col items-center justify-center rounded-xl border border-dashed border-base-300 px-5 text-center">
+                        <span class="material-symbols-rounded text-4xl text-base-content/20">credit_card_off</span>
+                        <p class="mt-3 font-semibold text-base-content/65">No payment record</p>
+                        <p class="mt-1 max-w-xs text-xs leading-5 text-base-content/40">Payment details will appear here when a payment record is associated with this order.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- Status transitions -->
+        <section class="mt-6 rounded-2xl border border-base-300/70 bg-base-100 p-5 shadow-sm sm:p-6">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <h2 class="flex items-center gap-2 text-lg font-bold text-base-content"><span class="material-symbols-rounded text-warning">sync_alt</span>Order actions</h2>
+                    <p class="mt-1 text-xs leading-5 text-base-content/45">Available transitions depend on the current order status.</p>
+                </div>
+                {% if transitions|length == 1 %}
+                    {% include "catalog/components/badge.html" with text=transitions|length suffix=" available action" variant="neutral" size="sm" appearance="soft" only %}
+                {% else %}
+                    {% include "catalog/components/badge.html" with text=transitions|length suffix=" available actions" variant="neutral" size="sm" appearance="soft" only %}
+                {% endif %}
+            </div>
+            <div class="mt-5 flex flex-wrap gap-2.5">
+                {% for action, label in transitions %}
+                    <form method="post"
+                          action="{% url 'catalog:order-transition' order_id=object.order_id action=action %}"
+                          data-order-transition
+                          data-transition-label="{{ label }}">
+                        {% csrf_token %}
+                        <button class="btn btn-sm gap-2 {% if action == 'cancelled' or action == 'refunded' %}btn-outline btn-error{% elif action == 'paid' or action == 'delivered' %}btn-primary{% else %}btn-outline btn-primary{% endif %}"
+                                type="submit">
+                            <span class="material-symbols-rounded text-base">{% if action == 'cancelled' %}cancel{% elif action == 'refunded' %}currency_exchange{% elif action == 'shipped' %}local_shipping{% elif action == 'delivered' %}task_alt{% elif action == 'processing' %}inventory{% else %}check_circle{% endif %}</span>
+                            Mark as {{ label }}
+                        </button>
+                    </form>
+                {% empty %}
+                    <div class="flex items-center gap-2 rounded-xl bg-base-200/50 px-4 py-3 text-sm text-base-content/50">
+                        <span class="material-symbols-rounded">task_alt</span>
+                        No further status transitions are available for this order.
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- Record metadata -->
+        <section class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <article class="rounded-xl border border-base-300/60 bg-base-100 px-4 py-3">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-base-content/40">Order created</p>
+                <p class="mt-1 text-sm font-semibold">{{ object.created|date:"M j, Y · H:i" }}</p>
+            </article>
+            <article class="rounded-xl border border-base-300/60 bg-base-100 px-4 py-3">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-base-content/40">Last modified</p>
+                <p class="mt-1 text-sm font-semibold">{{ object.modified|date:"M j, Y · H:i" }}</p>
+            </article>
+            <article class="rounded-xl border border-base-300/60 bg-base-100 px-4 py-3">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-base-content/40">Internal record</p>
+                <p class="mt-1 break-all font-mono text-sm font-semibold">#{{ object.pk }}</p>
+            </article>
+        </section>
+
+        <div class="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-base-300/70 pt-5 text-xs text-base-content/40">
+            <span>Order record · {{ object.order_id }}</span>
+            <a href="#top" class="inline-flex items-center gap-1.5 transition-colors hover:text-primary">Back to top <span class="material-symbols-rounded text-base">arrow_upward</span></a>
+        </div>
+        {% include "catalog/fulfilment/operations_panel.html" %}
+    </main>
+
+    <style>
+        .order-progress-step {
+            position: relative;
+            display: flex;
+            min-width: 0;
+            flex-direction: column;
+            align-items: center;
+            gap: .55rem;
+            color: color-mix(in oklab, var(--color-base-content) 38%, transparent);
+            text-align: center;
+        }
+        .order-progress-step:not(:last-child)::after {
+            position: absolute;
+            z-index: 0;
+            top: 1.1rem;
+            left: calc(50% + 1.35rem);
+            width: calc(100% - 2.7rem);
+            height: 2px;
+            background: color-mix(in oklab, var(--color-base-content) 13%, transparent);
+            content: "";
+        }
+        .order-progress-marker {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            width: 2.25rem;
+            height: 2.25rem;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid color-mix(in oklab, var(--color-base-content) 16%, transparent);
+            border-radius: 9999px;
+            background: var(--color-base-100);
+            color: inherit;
+            transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease, transform 180ms ease;
+        }
+        .order-progress-marker .material-symbols-rounded { font-size: 1.15rem; }
+        .order-progress-label { font-size: .7rem; font-weight: 650; line-height: 1.2; }
+        .order-progress-date { margin-top: -.25rem; font-size: .625rem; opacity: .65; }
+        .order-progress-step.is-complete { color: var(--color-success); }
+        .order-progress-step.is-complete::after { background: color-mix(in oklab, var(--color-success) 45%, transparent); }
+        .order-progress-step.is-complete .order-progress-marker { border-color: color-mix(in oklab, var(--color-success) 35%, transparent); background: color-mix(in oklab, var(--color-success) 10%, var(--color-base-100)); }
+        .order-progress-step.is-current { color: var(--color-primary); }
+        .order-progress-step.is-current .order-progress-marker { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-primary-content); box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-primary) 13%, transparent); transform: translateY(-1px); }
+        @media (max-width: 480px) {
+            .order-progress-label { font-size: .625rem; }
+            .order-progress-step:not(:last-child)::after { left: calc(50% + 1.15rem); width: calc(100% - 2.3rem); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .order-progress-marker { transition: none; }
+        }
+    </style>
+{% endblock %}
+
+{% block script %}
+    {{ block.super }}
+    <script>
+        (() => {
+            const page = document;
+
+            page.addEventListener("click", async (event) => {
+                const button = event.target.closest("[data-copy-value]");
+                if (!button) return;
+
+                const value = button.dataset.copyValue;
+                if (!value) return;
+
+                try {
+                    await navigator.clipboard.writeText(value);
+                    const icon = button.querySelector(".material-symbols-rounded");
+                    if (!icon) return;
+
+                    const previousIcon = icon.textContent;
+                    icon.textContent = "check";
+                    button.classList.add("text-success");
+                    window.setTimeout(() => {
+                        icon.textContent = previousIcon;
+                        button.classList.remove("text-success");
+                    }, 1400);
+                } catch (error) {
+                    console.warn("Could not copy the order reference.", error);
+                }
+            });
+
+            page.querySelectorAll("[data-order-transition]").forEach((form) => {
+                form.addEventListener("submit", (event) => {
+                    const label = form.dataset.transitionLabel || "this status";
+                    const isDestructive = /cancel|refund/i.test(label);
+                    if (isDestructive && !window.confirm(`Are you sure you want to mark this order as ${label.toLowerCase()}?`)) {
+                        event.preventDefault();
+                        return;
+                    }
+
+                    const button = form.querySelector('button[type="submit"]');
+                    if (button) {
+                        button.disabled = true;
+                        button.classList.add("loading");
+                    }
+                });
+            });
+        })();
+    </script>
+{% endblock %}

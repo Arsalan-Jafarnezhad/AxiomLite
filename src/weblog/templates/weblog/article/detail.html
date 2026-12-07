@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+{% load static %}
+{% load weblog_tags %}
+{% load humanize %}
+{% block style %}
+    <link rel="stylesheet" href="{% static 'styles/weblog/article/detail.css' %}" />
+    <link rel="stylesheet" href="{% static 'styles/weblog/markdown.css' %}" />
+    <style>
+    @keyframes slide-down {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-down { animation: slide-down 0.4s ease-out forwards; }
+    </style>
+{% endblock %}
+{% block content %}
+<main class="article-page">
+    <!-- Reading Progress Bar -->
+    <div class="article-progress fixed top-0 left-0 right-0 z-50 h-1 bg-base-200" aria-hidden="true">
+        <span id="article-progress-bar" class="block h-full bg-gradient-to-r from-primary to-secondary origin-left scale-x-0 transition-transform duration-[100ms]"></span>
+    </div>
+
+    <!-- Breadcrumbs -->
+    {% include "components/breadcrumbs.html" with breadcrumbs=article.breadcrumbs %}
+
+    <article class="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+        <!-- Article Header -->
+        <header class="article-header mb-10 animate-slide-down">
+            <!-- Taxonomy -->
+            {% if article.category or article.tags.exists %}
+            <div class="article-taxonomy flex flex-wrap items-center gap-2 mb-4">
+                {% if article.category %}
+                <a href="{{ article.category.get_absolute_url }}"
+                   class="badge badge-primary badge-sm gap-1 transition-colors hover:badge-primary hover:text-primary-content">
+                    <span class="material-symbols-rounded text-sm">folder</span>
+                    {{ article.category.name }}
+                </a>
+                {% endif %}
+                {% for tag in article.tags.all|slice:":5" %}
+                <a href="{{ tag.get_absolute_url }}"
+                   class="badge badge-outline badge-sm hover:badge-primary transition-colors">#{{ tag.name }}</a>
+                {% endfor %}
+                {% if article.tags.count > 5 %}
+                <span class="badge badge-ghost badge-sm">+{{ article.tags.count|add:"-5" }} more</span>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <!-- Title & Subtitle -->
+            <div class="article-heading">
+                <h1 class="article-title text-4xl sm:text-5xl lg:text-6xl font-black leading-tight tracking-tight">
+                    {{ article.title }}
+                </h1>
+                {% if article.subtitle %}
+                <p class="article-subtitle mt-4 text-lg text-base-content/60 leading-relaxed">{{ article.subtitle }}</p>
+                {% endif %}
+            </div>
+
+            <!-- Meta Information -->
+            <div class="article-meta mt-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-6 border-b border-base-200">
+                <div class="article-author flex items-center gap-4">
+                    <div class="avatar placeholder shrink-0">
+                        {% if article.author.profile.avatar %}
+                        <div class="size-12 overflow-hidden rounded-full ring-2 ring-base-100">
+                            <img src="{{ article.author.profile.avatar.url }}"
+                                 alt="{{ article.author.username }}"
+                                 class="size-full object-cover" />
+                        </div>
+                        {% else %}
+                        <div class="size-12 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+                            <span class="font-semibold">{{ article.author.username|first|upper }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <a href="{% url 'weblog:author' article.author.username %}"
+                           class="font-semibold hover:text-primary transition-colors">{{ article.author }}</a>
+                        <div class="article-date text-sm text-base-content/45 mt-0.5">
+                            {% if article.published_at %}
+                            <time datetime="{{ article.published_at|date:'c' }}">{{ article.published_at|date:"M d, Y" }}</time>
+                            {% else %}
+                            <span class="badge badge-ghost badge-sm">Draft</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="article-stats flex flex-wrap items-center gap-4 sm:gap-6">
+                    <span class="article-stat flex items-center gap-1.5 text-sm text-base-content/50">
+                        <span class="material-symbols-rounded text-[18px]">schedule</span>
+                        {{ article.reading_time }} min read
+                    </span>
+                    <span class="article-stat flex items-center gap-1.5 text-sm text-base-content/50">
+                        <span class="material-symbols-rounded text-[18px]">visibility</span>
+                        {{ article.views_count|intcomma }}
+                    </span>
+                    <span class="article-stat flex items-center gap-1.5 text-sm text-base-content/50">
+                        <span class="material-symbols-rounded text-[18px]">chat_bubble</span>
+                        {{ article.comments_count }}
+                    </span>
+                    {% if article.word_count %}
+                    <span class="article-stat flex items-center gap-1.5 text-sm text-base-content/50">
+                        <span class="material-symbols-rounded text-[18px]">text_fields</span>
+                        {{ article.word_count|intcomma }} words
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Status Badges -->
+            {% if article.status == "draft" or article.status == "review" or article.is_featured or article.is_pinned %}
+            <div class="article-status-badges mt-4 flex flex-wrap gap-2">
+                {% if article.is_featured %}
+                <span class="badge badge-warning gap-1">
+                    <span class="material-symbols-rounded text-sm">star</span>
+                    Featured
+                </span>
+                {% endif %}
+                {% if article.is_pinned %}
+                <span class="badge badge-info gap-1">
+                    <span class="material-symbols-rounded text-sm">push_pin</span>
+                    Pinned
+                </span>
+                {% endif %}
+                {% if article.status == "draft" %}
+                <span class="badge badge-ghost gap-1">
+                    <span class="material-symbols-rounded text-sm">edit_note</span>
+                    Draft
+                </span>
+                {% elif article.status == "review" %}
+                <span class="badge badge-warning gap-1">
+                    <span class="material-symbols-rounded text-sm">schedule</span>
+                    In Review
+                </span>
+                {% endif %}
+            </div>
+            {% endif %}
+        </header>
+
+        <!-- Article Toolbar -->
+        <nav class="article-toolbar mb-6 animate-slide-down" aria-label="Article actions">
+            <div class="article-toolbar-inner flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border border-base-300 bg-base-100 p-3 sm:p-4">
+                <span class="article-toolbar-label flex items-center gap-2 text-sm font-medium text-base-content/60">
+                    <span class="material-symbols-rounded">menu_book</span>
+                    Reading
+                </span>
+                <div class="flex items-center gap-2">
+                    <button id="copy-article-link"
+                            type="button"
+                            class="btn btn-sm btn-ghost gap-2 rounded-lg"
+                            title="Copy article link">
+                        <span class="material-symbols-rounded text-lg">link</span>
+                        <span class="hidden sm:inline">Copy link</span>
+                    </button>
+                    <button id="share-article" type="button" class="btn btn-sm btn-primary gap-2 rounded-lg">
+                        <span class="material-symbols-rounded text-lg">share</span>
+                        <span class="hidden sm:inline">Share</span>
+                    </button>
+                    <button id="bookmark-article"
+                            type="button"
+                            class="btn btn-sm btn-ghost gap-2 rounded-lg"
+                            title="Bookmark article"
+                            data-article-id="{{ article.pk }}">
+                        <span class="material-symbols-rounded text-lg">bookmark</span>
+                        <span class="hidden sm:inline">Save</span>
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Cover Image -->
+        {% if article.cover %}
+        <figure class="article-cover mb-10 animate-slide-down">
+            <img src="{{ article.cover.url }}"
+                 alt="{{ article.title }}"
+                 loading="eager"
+                 class="w-full rounded-2xl shadow-xl" />
+        </figure>
+        {% endif %}
+
+        <!-- Article Content -->
+        <article id="article-content" class="article-content markdown-body prose prose-lg prose-base-content max-w-none animate-slide-down">
+            {{ article.content|render_article_markdown }}
+        </article>
+
+        <!-- Article Footer -->
+        <footer class="article-footer mt-12 animate-slide-down">
+            <div class="article-footer-divider border-t border-base-200"></div>
+            <div class="article-footer-content mt-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div class="article-footer-tags flex flex-wrap items-center gap-2">
+                    {% for tag in article.tags.all %}
+                    <a href="{{ tag.get_absolute_url }}"
+                       class="badge badge-outline hover:badge-primary transition-colors">#{{ tag.name }}</a>
+                    {% endfor %}
+                </div>
+                <div class="article-footer-actions flex items-center gap-2">
+                    <button id="back-to-top"
+                            type="button"
+                            class="btn btn-sm btn-ghost gap-2 rounded-lg">
+                        <span class="material-symbols-rounded text-lg">keyboard_arrow_up</span>
+                        Back to top
+                    </button>
+                </div>
+            </div>
+        </footer>
+
+        <!-- Author Card -->
+        <section class="article-author-card mt-12 animate-slide-down">
+            <div class="article-author-inner card bg-base-100 border-base-200 p-6">
+                <div class="flex flex-col md:flex-row md:items-start gap-5">
+                    <div class="avatar placeholder shrink-0">
+                        {% if article.author.profile.avatar %}
+                        <div class="size-16 overflow-hidden rounded-2xl ring-4 ring-base-100">
+                            <img src="{{ article.author.profile.avatar.url }}"
+                                 alt="{{ article.author.username }}"
+                                 class="size-full object-cover" />
+                        </div>
+                        {% else %}
+                        <div class="size-16 rounded-2xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center">
+                            <span class="text-xl font-bold text-primary-content">{{ article.author.username|first|upper }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <a href="{% url 'weblog:author' article.author.username %}"
+                               class="text-lg font-bold hover:text-primary transition-colors">{{ article.author }}</a>
+                            <span class="badge badge-primary badge-sm">Author</span>
+                            {% if article.author.profile.bio %}
+                            <span class="badge badge-ghost badge-sm">{{ article.author.profile.articles_count|default:"0" }} articles</span>
+                            {% endif %}
+                        </div>
+                        {% if article.author.profile.bio %}
+                        <p class="article-author-bio mt-3 text-base-content/70">{{ article.author.profile.bio }}</p>
+                        {% else %}
+                        <p class="article-author-bio mt-3 text-base-content/50">Author of this article.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Comments Section -->
+        <section class="article-comments mt-16 animate-slide-down">
+            {% include "partials/comments.html" %}
+        </section>
+
+        <!-- Related Articles -->
+        {% if related_articles %}
+        <section class="mt-16 animate-slide-down">
+            <h2 class="text-2xl font-bold mb-6 flex items-center gap-2">
+                <span class="material-symbols-rounded text-primary">hub</span>
+                Related Articles
+            </h2>
+            <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+                {% for rel_article in related_articles %}
+                {% include "partials/article_card.html" with article=rel_article %}
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+    </article>
+</main>
+{% endblock %}
+{% block script %}
+    <script src="{% static 'scripts/libraries/prism/prism.js' %}" data-manual></script>
+    <script type="module" src="{% static 'scripts/weblog/article/detail.js' %}"></script>
+{% endblock %}

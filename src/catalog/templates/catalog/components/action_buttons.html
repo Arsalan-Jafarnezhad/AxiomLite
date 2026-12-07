@@ -1,0 +1,34 @@
+{# Catalog — compact CRUD actions for data-table rows. #}
+{# The component accepts explicit URLs or falls back to row.detail_url/update_url/delete_url. #}
+<div class="inline-flex items-center justify-end gap-1.5">
+    {% with resolved_detail_url=detail_url|default:row.detail_url %}
+        {% if resolved_detail_url %}
+            <a href="{{ resolved_detail_url }}"
+               class="btn btn-ghost btn-square btn-sm rounded-lg text-base-content/60 transition-colors hover:bg-primary/10 hover:text-primary"
+               title="View record" aria-label="View record">
+                <span class="material-symbols-rounded text-[1.15rem]" aria-hidden="true">visibility</span>
+            </a>
+        {% endif %}
+    {% endwith %}
+
+    {% with resolved_update_url=update_url|default:row.update_url %}
+        {% if resolved_update_url %}
+            <a href="{{ resolved_update_url }}"
+               class="btn btn-ghost btn-square btn-sm rounded-lg text-base-content/60 transition-colors hover:bg-info/10 hover:text-info"
+               title="Edit record" aria-label="Edit record">
+                <span class="material-symbols-rounded text-[1.15rem]" aria-hidden="true">edit</span>
+            </a>
+        {% endif %}
+    {% endwith %}
+
+    {% with resolved_delete_url=delete_url|default:row.delete_url %}
+        {% if resolved_delete_url %}
+            <a href="{{ resolved_delete_url }}"
+               class="btn btn-ghost btn-square btn-sm rounded-lg text-base-content/60 transition-colors hover:bg-error/10 hover:text-error"
+               title="Delete record" aria-label="Delete record"
+               data-cat-confirm="Are you sure you want to delete this item?">
+                <span class="material-symbols-rounded text-[1.15rem]" aria-hidden="true">delete</span>
+            </a>
+        {% endif %}
+    {% endwith %}
+</div>

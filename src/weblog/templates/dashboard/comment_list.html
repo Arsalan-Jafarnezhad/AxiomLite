@@ -1,0 +1,218 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+{% load humanize %}
+{% block content %}
+<div class="p-6">
+    <!-- =========================================================
+         Comment List Header
+         ========================================================= -->
+    <div class="mb-8 animate-slide-down">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div>
+                <h1 class="text-3xl font-black tracking-tight">Comments Moderation</h1>
+                <p class="mt-1 text-base-content/60">Review and manage all comments on your articles.</p>
+            </div>
+            <div class="stats stats-horizontal gap-4">
+                <div class="stat">
+                    <div class="stat-title text-xs uppercase tracking-wide">Total</div>
+                    <div class="stat-value text-2xl font-black text-primary">{{ stats.total }}</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-title text-xs uppercase tracking-wide">Pending</div>
+                    <div class="stat-value text-2xl font-black text-warning">{{ stats.pending }}</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-title text-xs uppercase tracking-wide">Approved</div>
+                    <div class="stat-value text-2xl font-black text-success">{{ stats.approved }}</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-title text-xs uppercase tracking-wide">Spam</div>
+                    <div class="stat-value text-2xl font-black text-error">{{ stats.spam }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         Filters
+         ========================================================= -->
+    <div class="card bg-base-100 border-base-200 shadow-sm mb-6 animate-slide-down" style="animation-delay: 100ms;">
+        <div class="card-body p-4 md:p-5">
+            <form method="get" class="flex flex-col sm:flex-row gap-4">
+                <div class="relative flex-1">
+                    <span class="material-symbols-rounded absolute left-3 top-1/2 -translate-y-1/2 text-base-content/30 text-lg">search</span>
+                    <input type="search"
+                           name="q"
+                           value="{{ request.GET.q|default:'' }}"
+                           placeholder="Search comments..."
+                           class="input input-bordered w-full pl-10 pr-4" />
+                </div>
+
+                <select name="status" class="select select-bordered w-full sm:w-36">
+                    <option value="">All Status</option>
+                    <option value="pending" {% if request.GET.status == 'pending' %}selected{% endif %}>Pending</option>
+                    <option value="approved" {% if request.GET.status == 'approved' %}selected{% endif %}>Approved</option>
+                    <option value="spam" {% if request.GET.status == 'spam' %}selected{% endif %}>Spam</option>
+                    <option value="trash" {% if request.GET.status == 'trash' %}selected{% endif %}>Trash</option>
+                </select>
+
+                <button type="submit" class="btn btn-primary gap-2 whitespace-nowrap">
+                    <span class="material-symbols-rounded text-lg">filter_list</span>
+                    Filter
+                </button>
+                {% if request.GET.q or request.GET.status %}
+                <a href="{% url 'dashboard:comment_list' %}"
+                   class="btn btn-ghost gap-2 whitespace-nowrap">
+                    <span class="material-symbols-rounded text-lg">refresh</span>
+                    Clear
+                </a>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         Comments Table
+         ========================================================= -->
+    <div class="card bg-base-100 border-base-200 shadow-sm animate-slide-down" style="animation-delay: 200ms;">
+        {% if comments %}
+        <div class="overflow-x-auto">
+            <table class="table table-zebra w-full">
+                <thead>
+                    <tr class="text-xs uppercase tracking-wide text-base-content/50">
+                        <th class="w-10">#</th>
+                        <th>Article</th>
+                        <th>Author</th>
+                        <th class="hidden md:table-cell">Content</th>
+                        <th class="hidden lg:table-cell">Status</th>
+                        <th class="hidden md:table-cell">Created</th>
+                        <th class="w-28">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for comment in comments %}
+                    <tr class="hover:bg-base-50 transition-colors {% if comment.status == 'pending' %}bg-warning/5{% endif %} {% if comment.status == 'spam' %}bg-error/5{% endif %}">
+                        <td class="text-sm text-base-content/40">#{{ comment.pk }}</td>
+                        <td>
+                            <a href="{% url 'dashboard:article_update' comment.article.pk %}"
+                               class="font-medium hover:text-primary transition-colors max-w-xs truncate block">{{ comment.article.title }}</a>
+                        </td>
+                        <td class="flex items-center gap-2">
+                            <div class="avatar placeholder shrink-0">
+                                {% if comment.user.profile.avatar %}
+                                <div class="size-8 overflow-hidden rounded-full">
+                                    <img src="{{ comment.user.profile.avatar.url }}"
+                                         alt="{{ comment.user.username }}"
+                                         class="size-full object-cover" />
+                                </div>
+                                {% else %}
+                                <div class="size-8 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+                                    <span class="text-xs font-semibold">{{ comment.user.username|first|upper }}</span>
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="min-w-0">
+                                <a href="{% url 'weblog:author' comment.user.username %}"
+                                   class="font-medium hover:text-primary transition-colors truncate block">{{ comment.user.username }}</a>
+                                <span class="text-xs text-base-content/40">{{ comment.user.email }}</span>
+                            </div>
+                        </td>
+                        <td class="hidden md:table-cell max-w-md">
+                            <div class="line-clamp-2 text-sm">{{ comment.content|truncatewords:30 }}</div>
+                        </td>
+                        <td class="hidden lg:table-cell">
+                            <span class="badge badge-sm
+                                {% if comment.status == 'approved' %}badge-success
+                                {% elif comment.status == 'pending' %}badge-warning
+                                {% elif comment.status == 'spam' %}badge-error
+                                {% else %}badge-ghost{% endif %}">
+                                {{ comment.get_status_display }}
+                            </span>
+                        </td>
+                        <td class="hidden md:table-cell text-sm text-base-content/50">{{ comment.created_at|date:"M d, Y H:i" }}</td>
+                        <td>
+                            <div class="dropdown dropdown-end">
+                                <button class="btn btn-sm btn-ghost btn-circle" tabindex="0">
+                                    <span class="material-symbols-rounded text-lg">more_vert</span>
+                                </button>
+                                <ul class="dropdown-content menu menu-sm p-2 shadow-lg rounded-box w-40 bg-base-100">
+                                    <li>
+                                        <a href="{% url 'weblog:article_detail' comment.article.slug %}#comment-{{ comment.pk }}"
+                                           target="_blank"
+                                           class="flex items-center gap-2">
+                                            <span class="material-symbols-rounded text-lg">visibility</span>
+                                            View in Context
+                                        </a>
+                                    </li>
+                                    {% if comment.status != 'approved' %}
+                                    <li>
+                                        <form method="post" action="{% url 'dashboard:comment_approve' comment.pk %}" class="w-full">
+                                            {% csrf_token %}
+                                            <button type="submit"
+                                                    class="w-full text-left flex items-center gap-2 text-success hover:bg-success/10 rounded-lg px-3 py-2">
+                                                <span class="material-symbols-rounded text-lg">check_circle</span>
+                                                Approve
+                                            </button>
+                                        </form>
+                                    </li>
+                                    {% endif %}
+                                    {% if comment.status != 'spam' %}
+                                    <li>
+                                        <form method="post" action="{% url 'dashboard:comment_spam' comment.pk %}" class="w-full">
+                                            {% csrf_token %}
+                                            <button type="submit"
+                                                    class="w-full text-left flex items-center gap-2 text-warning hover:bg-warning/10 rounded-lg px-3 py-2">
+                                                <span class="material-symbols-rounded text-lg">report</span>
+                                                Mark Spam
+                                            </button>
+                                        </form>
+                                    </li>
+                                    {% endif %}
+                                    <li>
+                                        <form method="post" action="{% url 'dashboard:comment_trash' comment.pk %}" class="w-full">
+                                            {% csrf_token %}
+                                            <button type="submit"
+                                                    class="w-full text-left flex items-center gap-2 text-error hover:bg-error/10 rounded-lg px-3 py-2">
+                                                <span class="material-symbols-rounded text-lg">delete</span>
+                                                Move to Trash
+                                            </button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% include "partials/pagination.html" %}
+        {% else %}
+        <div class="flex flex-col items-center justify-center py-16 text-center">
+            <div class="flex h-20 w-20 items-center justify-center rounded-2xl bg-base-200 text-base-content/30">
+                <span class="material-symbols-rounded text-4xl">chat_bubble_outline</span>
+            </div>
+            <h3 class="mt-6 text-xl font-bold">No comments found</h3>
+            <p class="mt-2 max-w-md text-sm leading-6 text-base-content/50">
+                {% if request.GET.q or request.GET.status %}
+                Try adjusting your filters or search query.
+                {% else %}
+                There are no comments to moderate yet.
+                {% endif %}
+            </p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+{% block style %}
+    <style>
+    @keyframes slide-down {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-down { animation: slide-down 0.4s ease-out forwards; opacity: 0; }
+    </style>
+{% endblock %}

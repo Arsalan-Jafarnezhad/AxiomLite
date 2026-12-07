@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% load static %}
+{% load humanize %}
+{% block content %}
+<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <!-- =========================================================
+         Search Header
+         ========================================================= -->
+    <header class="mb-12 animate-slide-down">
+        <div class="card bg-base-100 border-base-200 shadow-xl overflow-hidden">
+            <div class="card-body p-6 md:p-8">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+                    <div class="flex items-center gap-4">
+                        <div class="size-16 rounded-2xl bg-accent/10 text-accent flex items-center justify-center shrink-0">
+                            <span class="material-symbols-rounded text-3xl">search</span>
+                        </div>
+                        <div>
+                            <h1 class="text-3xl font-black tracking-tight md:text-4xl">Search Results</h1>
+                            {% if query %}
+                            <p class="mt-2 text-base-content/70">
+                                Showing <span class="font-semibold text-accent">{{ total_results }}</span>
+                                result{{ total_results|pluralize }} for
+                                <span class="font-mono text-primary bg-primary/10 px-2 py-0.5 rounded">&ldquo;{{ query }}&rdquo;</span>
+                            </p>
+                            {% else %}
+                            <p class="mt-2 text-base-content/70">{{ total_results }} result{{ total_results|pluralize }} found.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- =========================================================
+         Search Form (if no query)
+         ========================================================= -->
+    {% if not query %}
+    <section class="mb-12 animate-slide-down">
+        <div class="card bg-base-100 border-base-200 shadow-xl p-8 text-center">
+            <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-accent/10 text-accent mx-auto">
+                <span class="material-symbols-rounded text-4xl">search</span>
+            </div>
+            <h2 class="mt-6 text-2xl font-bold">Search Articles</h2>
+            <p class="mt-2 max-w-md mx-auto text-base-content/60">
+                Search through all published articles by title, content, tags, or author.
+            </p>
+            <form method="get" action="{% url 'weblog:search' %}" class="mt-8 max-w-xl mx-auto">
+                <label for="search-q" class="sr-only">Search query</label>
+                <div class="flex gap-2">
+                    <input type="search"
+                           id="search-q"
+                           name="q"
+                           placeholder="Search articles..."
+                           class="flex-1 input input-lg border-base-300 focus:border-primary"
+                           autocomplete="off" />
+                    <button type="submit" class="btn btn-primary btn-lg gap-2">
+                        <span class="material-symbols-rounded text-lg">search</span>
+                        Search
+                    </button>
+                </div>
+            </form>
+        </div>
+    </section>
+    {% else %}
+    <!-- =========================================================
+         Search Filters
+         ========================================================= -->
+    <section class="mb-8 animate-slide-down">
+        <div class="card bg-base-100 border-base-200 p-4">
+            <div class="flex flex-wrap items-center gap-4">
+                <span class="text-sm font-medium text-base-content/60">Sort by:</span>
+                <div class="flex gap-2">
+                    <a href="?q={{ query|urlencode }}&sort=relevance"
+                       class="btn btn-sm {% if sort == 'relevance' or not sort %}btn-primary{% else %}btn-ghost{% endif %} rounded-lg">
+                        Relevance
+                    </a>
+                    <a href="?q={{ query|urlencode }}&sort=date"
+                       class="btn btn-sm {% if sort == 'date' %}btn-primary{% else %}btn-ghost{% endif %} rounded-lg">
+                        Newest
+                    </a>
+                    <a href="?q={{ query|urlencode }}&sort=oldest"
+                       class="btn btn-sm {% if sort == 'oldest' %}btn-primary{% else %}btn-ghost{% endif %} rounded-lg">
+                        Oldest
+                    </a>
+                    <a href="?q={{ query|urlencode }}&sort=popular"
+                       class="btn btn-sm {% if sort == 'popular' %}btn-primary{% else %}btn-ghost{% endif %} rounded-lg">
+                        Most Viewed
+                    </a>
+                </div>
+                <div class="divider divider-horizontal flex-1"></div>
+                <span class="text-sm text-base-content/50">{{ total_results }} result{{ total_results|pluralize }}</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- =========================================================
+         Search Results
+         ========================================================= -->
+    <section>
+        {% if articles %}
+        <div class="space-y-4">
+            {% for article in articles %}
+            <div class="animate-slide-right" style="animation-delay: {{ forloop.counter0 }}50ms;">
+                <a href="{{ article.get_absolute_url }}"
+                   class="block group">
+                    <div class="card bg-base-100 border-base-200 hover:border-primary/30 hover:shadow-lg transition-all duration-300 p-4 md:p-5 flex flex-col md:flex-row md:items-center gap-4">
+                        {% if article.cover %}
+                        <div class="shrink-0 relative overflow-hidden rounded-xl size-24 md:size-24">
+                            <img src="{{ article.cover.url }}"
+                                 alt=""
+                                 class="size-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                        </div>
+                        {% else %}
+                        <div class="shrink-0 relative overflow-hidden rounded-xl size-24 md:size-24 bg-gradient-to-br from-primary/10 to-secondary/10 flex items-center justify-center">
+                            <span class="material-symbols-rounded text-base-content/20 group-hover:text-base-content/30 transition-colors">article</span>
+                        </div>
+                        {% endif %}
+                        <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                {% if article.category %}
+                                <a href="{{ article.category.get_absolute_url }}"
+                                   class="badge badge-primary badge-sm hover:badge-primary hover:text-primary-content transition-colors">{{ article.category.name }}</a>
+                                {% endif %}
+                                <time class="text-xs text-base-content/40" datetime="{{ article.published_at|date:'c' }}">{{ article.published_at|date:"M d, Y" }}</time>
+                            </div>
+                            <h3 class="mt-1 truncate font-bold text-lg group-hover:text-primary transition-colors">{{ article.title }}</h3>
+                            {% if article.summary %}
+                            <p class="mt-1 line-clamp-2 text-sm text-base-content/50">{{ article.summary }}</p>
+                            {% endif %}
+                            <div class="mt-3 flex flex-wrap gap-2">
+                                {% for tag in article.tags.all|slice:":3" %}
+                                <a href="{{ tag.get_absolute_url }}"
+                                   class="badge badge-outline badge-sm hover:badge-primary transition-colors">#{{ tag.name }}</a>
+                                {% endfor %}
+                                {% if article.tags.count > 3 %}
+                                <span class="badge badge-ghost badge-sm">+{{ article.tags.count|add:"-3" }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="flex shrink-0 items-center gap-4 text-sm text-base-content/45">
+                            <span class="hidden items-center gap-1 sm:flex">
+                                <span class="material-symbols-rounded text-[18px]">schedule</span>
+                                {{ article.reading_time }} min
+                            </span>
+                            <span class="hidden items-center gap-1 sm:flex">
+                                <span class="material-symbols-rounded text-[18px]">visibility</span>
+                                {{ article.views_count }}
+                            </span>
+                            <span class="material-symbols-rounded transition group-hover:translate-x-1 group-hover:text-primary">
+                                arrow_forward
+                            </span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="flex min-h-[300px] flex-col items-center justify-center rounded-3xl border border-dashed border-base-300 bg-base-200/50 px-6 text-center">
+            <div class="flex h-20 w-20 items-center justify-center rounded-2xl bg-base-300 text-base-content/40">
+                <span class="material-symbols-rounded text-4xl">search_off</span>
+            </div>
+            <h3 class="mt-6 text-xl font-bold">No results found</h3>
+            <p class="mt-2 max-w-md text-sm leading-6 text-base-content/50">
+                We couldn't find any articles matching <span class="font-mono text-primary bg-primary/10 px-2 py-0.5 rounded">&ldquo;{{ query }}&rdquo;</span>.
+            </p>
+            <div class="mt-6 flex gap-3">
+                <a href="{% url 'weblog:search' %}"
+                   class="btn btn-primary gap-2">
+                    <span class="material-symbols-rounded text-lg">refresh</span>
+                    Clear search
+                </a>
+                <a href="{% url 'weblog:index' %}"
+                   class="btn btn-ghost gap-2">
+                    <span class="material-symbols-rounded text-lg">home</span>
+                    Browse all
+                </a>
+            </div>
+        </div>
+        {% endif %}
+        {% include "partials/pagination.html" %}
+    </section>
+    {% endif %}
+</div>
+{% endblock %}
+{% block style %}
+    <style>
+    @keyframes slide-down {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slide-right {
+        from { opacity: 0; transform: translateX(-20px); }
+        to { opacity: 1; transform: translateX(0); }
+    }
+    .animate-slide-down { animation: slide-down 0.4s ease-out forwards; }
+    .animate-slide-right { animation: slide-right 0.4s ease-out forwards; opacity: 0; }
+    </style>
+{% endblock %}

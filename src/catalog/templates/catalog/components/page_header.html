@@ -1,0 +1,198 @@
+{% if variant == "toolbar" %}
+    <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        {% if show_breadcrumb or parent_label or section_label or current_label %}
+            <nav aria-label="Breadcrumb" class="flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-semibold text-base-content/50 sm:gap-2">
+                <a href="{% url 'catalog:index' %}" class="inline-flex items-center gap-1.5 rounded-lg py-1 transition-colors hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                    <span class="material-symbols-rounded text-base" aria-hidden="true">storefront</span>
+                    <span>{{ root_label|default:"Catalog" }}</span>
+                </a>
+                {% if parent_label %}
+                    <span class="material-symbols-rounded text-sm text-base-content/25" aria-hidden="true">chevron_right</span>
+                    {% if parent_url %}
+                        <a href="{{ parent_url }}" class="max-w-40 truncate transition-colors hover:text-primary">{{ parent_label }}</a>
+                    {% elif parent_url_name %}
+                        {% if parent_url_arg %}
+                            <a href="{% url parent_url_name parent_url_arg %}" class="max-w-40 truncate transition-colors hover:text-primary">{{ parent_label }}</a>
+                        {% else %}
+                            <a href="{% url parent_url_name %}" class="max-w-40 truncate transition-colors hover:text-primary">{{ parent_label }}</a>
+                        {% endif %}
+                    {% else %}
+                        <span class="max-w-40 truncate">{{ parent_label }}</span>
+                    {% endif %}
+                {% endif %}
+                {% if section_label %}
+                    <span class="material-symbols-rounded text-sm text-base-content/25" aria-hidden="true">chevron_right</span>
+                    <span class="max-w-40 truncate">{{ section_label }}</span>
+                {% endif %}
+                {% if current_label %}
+                    <span class="material-symbols-rounded text-sm text-base-content/25" aria-hidden="true">chevron_right</span>
+                    <span class="max-w-56 truncate font-bold text-base-content/85" aria-current="page">{{ current_label }}</span>
+                {% endif %}
+            </nav>
+        {% endif %}
+
+        <div class="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+            {% if copy_value %}
+                <button type="button"
+                        class="btn btn-ghost btn-sm min-h-9 gap-1.5 rounded-xl border border-base-300/70 bg-base-100 px-3 text-base-content/70 hover:border-primary/30 hover:bg-primary/5 hover:text-primary"
+                        data-copy-value="{{ copy_value }}"
+                        title="Copy {{ copy_label|default:'value' }}"
+                        aria-label="Copy {{ copy_label|default:'value' }}">
+                    <span class="material-symbols-rounded text-base" aria-hidden="true">content_copy</span>
+                    <span>{{ copy_label|default:"Copy" }}</span>
+                </button>
+            {% endif %}
+
+            {% if secondary_url %}
+                <a href="{{ secondary_url }}" class="btn btn-ghost btn-sm min-h-9 gap-1.5 rounded-xl border border-base-300/70 bg-base-100 px-3 text-base-content/70 hover:border-primary/30 hover:bg-primary/5 hover:text-primary">
+                    {% if secondary_icon %}<span class="material-symbols-rounded text-base" aria-hidden="true">{{ secondary_icon }}</span>{% endif %}
+                    <span>{{ secondary_label|default:"Back" }}</span>
+                </a>
+            {% elif secondary_url_name %}
+                {% if secondary_url_arg %}
+                    <a href="{% url secondary_url_name secondary_url_arg %}" class="btn btn-ghost btn-sm min-h-9 gap-1.5 rounded-xl border border-base-300/70 bg-base-100 px-3 text-base-content/70 hover:border-primary/30 hover:bg-primary/5 hover:text-primary">
+                        {% if secondary_icon %}<span class="material-symbols-rounded text-base" aria-hidden="true">{{ secondary_icon }}</span>{% endif %}
+                        <span>{{ secondary_label|default:"Back" }}</span>
+                    </a>
+                {% else %}
+                    <a href="{% url secondary_url_name %}" class="btn btn-ghost btn-sm min-h-9 gap-1.5 rounded-xl border border-base-300/70 bg-base-100 px-3 text-base-content/70 hover:border-primary/30 hover:bg-primary/5 hover:text-primary">
+                        {% if secondary_icon %}<span class="material-symbols-rounded text-base" aria-hidden="true">{{ secondary_icon }}</span>{% endif %}
+                        <span>{{ secondary_label|default:"Back" }}</span>
+                    </a>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+{% else %}
+    {% if show_breadcrumb or parent_label or section_label or current_label %}
+        <nav aria-label="Breadcrumb" class="mb-4 flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-semibold text-base-content/50 sm:gap-2">
+            <a href="{% url 'catalog:index' %}" class="inline-flex items-center gap-1.5 rounded-lg py-1 transition-colors hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                <span class="material-symbols-rounded text-base" aria-hidden="true">storefront</span>
+                <span>{{ root_label|default:"Catalog" }}</span>
+            </a>
+            {% if parent_label %}
+                <span class="material-symbols-rounded text-sm text-base-content/25" aria-hidden="true">chevron_right</span>
+                {% if parent_url %}
+                    <a href="{{ parent_url }}" class="max-w-44 truncate transition-colors hover:text-primary">{{ parent_label }}</a>
+                {% elif parent_url_name %}
+                    {% if parent_url_arg %}
+                        <a href="{% url parent_url_name parent_url_arg %}" class="max-w-44 truncate transition-colors hover:text-primary">{{ parent_label }}</a>
+                    {% else %}
+                        <a href="{% url parent_url_name %}" class="max-w-44 truncate transition-colors hover:text-primary">{{ parent_label }}</a>
+                    {% endif %}
+                {% else %}
+                    <span class="max-w-44 truncate">{{ parent_label }}</span>
+                {% endif %}
+            {% endif %}
+            {% if section_label %}
+                <span class="material-symbols-rounded text-sm text-base-content/25" aria-hidden="true">chevron_right</span>
+                <span class="max-w-44 truncate">{{ section_label }}</span>
+            {% endif %}
+            {% if current_label %}
+                <span class="material-symbols-rounded text-sm text-base-content/25" aria-hidden="true">chevron_right</span>
+                <span class="max-w-56 truncate font-bold {% if variant == 'danger' %}text-error{% else %}text-base-content/85{% endif %}" aria-current="page">{{ current_label }}</span>
+            {% endif %}
+        </nav>
+    {% endif %}
+
+    <header class="relative isolate mb-7 overflow-hidden rounded-[1.6rem] shadow-lg {% if variant == 'danger' %}border border-error/20 bg-gradient-to-br from-error/10 via-base-100 to-base-100 text-base-content shadow-error/5{% elif variant == 'compact' %}border border-base-300/70 bg-base-100 text-base-content shadow-primary/5{% else %}border border-neutral-content/10 bg-neutral text-neutral-content shadow-primary/10{% endif %}">
+        {% if variant == "hero" %}
+            <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+                <div class="absolute -right-16 -top-32 size-80 rounded-full bg-primary/20 blur-3xl"></div>
+                <div class="absolute -bottom-40 left-[18%] size-80 rounded-full bg-secondary/15 blur-3xl"></div>
+                <div class="absolute inset-0 opacity-[.07] [background-image:linear-gradient(rgba(255,255,255,.5)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.5)_1px,transparent_1px)] [background-size:38px_38px] [mask-image:linear-gradient(115deg,transparent_5%,#000_100%)]"></div>
+            </div>
+        {% elif variant == "compact" %}
+            <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+                <div class="absolute -right-16 -top-24 size-72 rounded-full bg-primary/10 blur-3xl"></div>
+                <div class="absolute -bottom-32 left-[22%] size-64 rounded-full bg-secondary/8 blur-3xl"></div>
+                <div class="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-primary/35 to-transparent"></div>
+            </div>
+        {% elif variant == "danger" %}
+            <div class="pointer-events-none absolute -right-16 -top-24 size-72 rounded-full bg-error/10 blur-3xl" aria-hidden="true"></div>
+        {% endif %}
+
+        <div class="relative flex flex-col gap-6 p-5 sm:p-7 lg:flex-row lg:items-center lg:justify-between lg:p-8 {% if variant == 'compact' %}xl:gap-10{% endif %}">
+            <div class="flex min-w-0 items-start gap-4 sm:gap-5">
+                {% if icon %}
+                    <span class="grid size-12 shrink-0 place-items-center rounded-2xl {% if variant == 'danger' %}border border-error/15 bg-error/10 text-error{% elif variant == 'compact' %}border border-base-300/70 bg-base-200/70 text-primary{% else %}border border-neutral-content/15 bg-neutral-content/10 text-neutral-content shadow-inner{% endif %} sm:size-14">
+                        <span class="material-symbols-rounded text-2xl sm:text-3xl" aria-hidden="true">{{ icon }}</span>
+                    </span>
+                {% endif %}
+
+                <div class="min-w-0 flex-1">
+                    <div class="mb-2 flex flex-wrap items-center gap-2">
+                        {% if eyebrow %}
+                            <span class="text-[.68rem] font-extrabold uppercase tracking-[.16em] {% if variant == 'danger' %}text-error{% elif variant == 'compact' %}text-base-content/45{% else %}text-neutral-content/60{% endif %}">{{ eyebrow }}</span>
+                        {% endif %}
+                        {% if context_label %}
+                            <span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[.65rem] font-bold tracking-wide {% if variant == 'danger' %}border-error/20 bg-error/10 text-error{% elif variant == 'compact' %}border-base-300/70 bg-base-200/70 text-base-content/65{% else %}border-neutral-content/15 bg-neutral-content/10 text-neutral-content/85{% endif %}">
+                                {% if context_icon %}<span class="material-symbols-rounded text-sm" aria-hidden="true">{{ context_icon }}</span>{% endif %}
+                                {{ context_label }}
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    <h1 class="break-words text-2xl font-black leading-tight tracking-[-.035em] sm:text-3xl lg:text-4xl {% if variant == 'danger' %}text-base-content{% elif variant == 'compact' %}text-base-content{% else %}text-neutral-content{% endif %}">{% if title_prefix %}{{ title_prefix }} {% endif %}{{ title }}{% if title_suffix %} {{ title_suffix }}{% endif %}</h1>
+                    {% if subtitle %}
+                        <p class="mt-2 max-w-2xl text-sm leading-6 sm:text-[.93rem] {% if variant == 'danger' %}text-base-content/65{% elif variant == 'compact' %}text-base-content/60{% else %}text-neutral-content/65{% endif %}">{{ subtitle }}</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="flex shrink-0 flex-wrap items-center gap-2 lg:justify-end">
+                {% if meta_label %}
+                    <span class="inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 text-xs font-semibold {% if variant == 'danger' %}border-error/15 bg-error/5 text-error{% elif variant == 'compact' %}border-base-300/70 bg-base-200/50 text-base-content/65{% else %}border-neutral-content/15 bg-neutral-content/5 text-neutral-content/75{% endif %}">
+                        {% if meta_icon %}<span class="material-symbols-rounded text-base" aria-hidden="true">{{ meta_icon }}</span>{% endif %}
+                        {{ meta_label }}
+                    </span>
+                {% endif %}
+
+                {% if copy_value %}
+                    <button type="button" class="btn btn-ghost min-h-10 gap-2 rounded-xl border {% if variant == 'compact' %}border-base-300/70 bg-base-100 text-base-content/70 hover:bg-base-200{% else %}border-neutral-content/15 bg-neutral-content/5 text-neutral-content hover:border-neutral-content/25 hover:bg-neutral-content/10 hover:text-neutral-content{% endif %}" data-copy-value="{{ copy_value }}" title="Copy {{ copy_label|default:'value' }}" aria-label="Copy {{ copy_label|default:'value' }}">
+                        <span class="material-symbols-rounded text-lg" aria-hidden="true">content_copy</span>
+                        {{ copy_label|default:"Copy" }}
+                    </button>
+                {% endif %}
+
+                {% if secondary_url %}
+                    <a href="{{ secondary_url }}" class="btn btn-ghost min-h-10 gap-2 rounded-xl border {% if variant == 'compact' %}border-base-300/70 bg-base-100 text-base-content/75 hover:bg-base-200{% else %}border-neutral-content/15 bg-neutral-content/5 text-neutral-content hover:border-neutral-content/25 hover:bg-neutral-content/10 hover:text-neutral-content{% endif %}">
+                        {% if secondary_icon %}<span class="material-symbols-rounded text-lg" aria-hidden="true">{{ secondary_icon }}</span>{% endif %}
+                        {{ secondary_label|default:"Back" }}
+                    </a>
+                {% elif secondary_url_name %}
+                    {% if secondary_url_arg %}
+                        <a href="{% url secondary_url_name secondary_url_arg %}" class="btn btn-ghost min-h-10 gap-2 rounded-xl border {% if variant == 'compact' %}border-base-300/70 bg-base-100 text-base-content/75 hover:bg-base-200{% else %}border-neutral-content/15 bg-neutral-content/5 text-neutral-content hover:border-neutral-content/25 hover:bg-neutral-content/10 hover:text-neutral-content{% endif %}">
+                            {% if secondary_icon %}<span class="material-symbols-rounded text-lg" aria-hidden="true">{{ secondary_icon }}</span>{% endif %}
+                            {{ secondary_label|default:"Back" }}
+                        </a>
+                    {% else %}
+                        <a href="{% url secondary_url_name %}" class="btn btn-ghost min-h-10 gap-2 rounded-xl border {% if variant == 'compact' %}border-base-300/70 bg-base-100 text-base-content/75 hover:bg-base-200{% else %}border-neutral-content/15 bg-neutral-content/5 text-neutral-content hover:border-neutral-content/25 hover:bg-neutral-content/10 hover:text-neutral-content{% endif %}">
+                            {% if secondary_icon %}<span class="material-symbols-rounded text-lg" aria-hidden="true">{{ secondary_icon }}</span>{% endif %}
+                            {{ secondary_label|default:"Back" }}
+                        </a>
+                    {% endif %}
+                {% endif %}
+
+                {% if primary_url %}
+                    <a href="{{ primary_url }}" class="btn btn-primary min-h-10 gap-2 rounded-xl border-0 px-4 font-bold shadow-lg shadow-primary/20">
+                        {% if primary_icon %}<span class="material-symbols-rounded text-lg" aria-hidden="true">{{ primary_icon }}</span>{% endif %}
+                        {% if primary_prefix %}{{ primary_prefix }} {% endif %}{{ primary_label|default:"Continue" }}{% if primary_suffix %} {{ primary_suffix }}{% endif %}
+                    </a>
+                {% elif primary_url_name %}
+                    {% if primary_url_arg %}
+                        <a href="{% url primary_url_name primary_url_arg %}" class="btn btn-primary min-h-10 gap-2 rounded-xl border-0 px-4 font-bold shadow-lg shadow-primary/20">
+                            {% if primary_icon %}<span class="material-symbols-rounded text-lg" aria-hidden="true">{{ primary_icon }}</span>{% endif %}
+                            {% if primary_prefix %}{{ primary_prefix }} {% endif %}{{ primary_label|default:"Continue" }}{% if primary_suffix %} {{ primary_suffix }}{% endif %}
+                        </a>
+                    {% else %}
+                        <a href="{% url primary_url_name %}" class="btn btn-primary min-h-10 gap-2 rounded-xl border-0 px-4 font-bold shadow-lg shadow-primary/20">
+                            {% if primary_icon %}<span class="material-symbols-rounded text-lg" aria-hidden="true">{{ primary_icon }}</span>{% endif %}
+                            {% if primary_prefix %}{{ primary_prefix }} {% endif %}{{ primary_label|default:"Continue" }}{% if primary_suffix %} {{ primary_suffix }}{% endif %}
+                        </a>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+    </header>
+{% endif %}

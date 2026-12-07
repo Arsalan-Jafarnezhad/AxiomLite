@@ -1,0 +1,126 @@
+{% load humanize %}
+<article class="article-card group relative overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm hover:shadow-xl transition-all duration-300 h-full flex flex-col">
+    {% if article.cover %}
+    <div class="article-card-cover relative overflow-hidden">
+        <a href="{{ article.get_absolute_url }}" class="block relative">
+            <img src="{{ article.cover.url }}"
+                 alt="{{ article.title }}"
+                 class="w-full h-56 object-cover group-hover:scale-105 transition-transform duration-500" />
+            <div class="absolute inset-0 bg-gradient-to-t from-base-200/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+        </a>
+        <div class="article-card-badges absolute top-3 left-3 right-3 flex flex-wrap gap-2">
+            {% if article.category %}
+            <a href="{{ article.category.get_absolute_url }}"
+               class="badge badge-primary badge-sm gap-1 group-hover:badge-primary group-hover:text-primary-content transition-colors">
+                <span class="material-symbols-rounded text-[14px]">folder</span>
+                {{ article.category.name }}
+            </a>
+            {% endif %}
+            {% if article.is_featured %}
+            <span class="badge badge-warning badge-sm gap-1">
+                <span class="material-symbols-rounded text-[14px]">star</span>
+                Featured
+            </span>
+            {% endif %}
+            {% if article.is_pinned %}
+            <span class="badge badge-info badge-sm gap-1">
+                <span class="material-symbols-rounded text-[14px]">push_pin</span>
+                Pinned
+            </span>
+            {% endif %}
+            {% if article.status == "draft" %}
+            <span class="badge badge-ghost badge-sm gap-1">
+                <span class="material-symbols-rounded text-[14px]">edit_note</span>
+                Draft
+            </span>
+            {% elif article.status == "review" %}
+            <span class="badge badge-warning badge-sm gap-1">
+                <span class="material-symbols-rounded text-[14px]">schedule</span>
+                In Review
+            </span>
+            {% endif %}
+        </div>
+    </div>
+    {% else %}
+    <div class="article-card-cover relative overflow-hidden bg-gradient-to-br from-primary/10 via-base-200 to-secondary/10">
+        <a href="{{ article.get_absolute_url }}" class="block aspect-video flex items-center justify-center">
+            <span class="material-symbols-rounded text-6xl text-base-content/20 group-hover:text-base-content/30 transition-colors">article</span>
+        </a>
+        <div class="article-card-badges absolute top-3 left-3 right-3 flex flex-wrap gap-2">
+            {% if article.category %}
+            <a href="{{ article.category.get_absolute_url }}"
+               class="badge badge-primary badge-sm gap-1">
+                <span class="material-symbols-rounded text-[14px]">folder</span>
+                {{ article.category.name }}
+            </a>
+            {% endif %}
+            {% if article.is_featured %}
+            <span class="badge badge-warning badge-sm gap-1">
+                <span class="material-symbols-rounded text-[14px]">star</span>
+                Featured
+            </span>
+            {% endif %}
+            {% if article.is_pinned %}
+            <span class="badge badge-info badge-sm gap-1">
+                <span class="material-symbols-rounded text-[14px]">push_pin</span>
+                Pinned
+            </span>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+    <div class="article-card-body card-body flex-1 flex flex-col p-5">
+        <h2 class="article-card-title card-title text-lg line-clamp-2">
+            <a href="{{ article.get_absolute_url }}"
+               class="hover:text-primary transition-colors group-hover:underline">{{ article.title }}</a>
+        </h2>
+        {% if article.subtitle %}
+        <p class="article-card-subtitle text-sm text-base-content/60 line-clamp-1 mt-2">{{ article.subtitle }}</p>
+        {% endif %}
+        {% if article.summary %}
+        <p class="article-card-summary text-base-content/70 line-clamp-3 mt-3 flex-1">{{ article.summary }}</p>
+        {% endif %}
+        <div class="article-card-meta flex flex-wrap items-center gap-4 text-sm text-base-content/50 mt-4 pt-4 border-t border-base-200">
+            <div class="flex items-center gap-1.5">
+                <span class="material-symbols-rounded text-[16px]">schedule</span>
+                <span>{{ article.reading_time }} min read</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="material-symbols-rounded text-[16px]">visibility</span>
+                <span>{{ article.views_count|intcomma }}</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="material-symbols-rounded text-[16px]">chat_bubble</span>
+                <span>{{ article.comments_count }}</span>
+            </div>
+            {% if article.word_count %}
+            <div class="flex items-center gap-1.5 hidden sm:block">
+                <span class="material-symbols-rounded text-[16px]">text_fields</span>
+                <span>{{ article.word_count|intcomma }} words</span>
+            </div>
+            {% endif %}
+        </div>
+        <div class="article-card-footer flex items-center justify-between mt-4 pt-4 border-t border-base-200">
+            <div class="flex items-center gap-2">
+                {% if article.author.profile.avatar %}
+                <img src="{{ article.author.profile.avatar.url }}"
+                     alt="{{ article.author.username }}"
+                     class="size-7 rounded-full ring-2 ring-base-100 object-cover" />
+                {% else %}
+                <div class="size-7 rounded-full bg-primary/10 text-primary flex items-center justify-center text-sm font-medium">
+                    {{ article.author.username|first|upper }}
+                </div>
+                {% endif %}
+                <time datetime="{{ article.published_at|date:'c' }}"
+                      class="text-xs text-base-content/45 hidden sm:block">
+                    {{ article.published_at|date:"M d, Y" }}
+                </time>
+            </div>
+            <a href="{{ article.get_absolute_url }}"
+               class="btn btn-primary btn-sm gap-1.5 group-hover:btn-accent transition-colors">
+                <span class="hidden sm:inline">Read</span>
+                <span class="material-symbols-rounded text-[18px]">arrow_forward</span>
+            </a>
+        </div>
+    </div>
+</article>
