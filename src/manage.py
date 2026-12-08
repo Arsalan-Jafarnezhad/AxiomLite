@@ -2,6 +2,8 @@
 """Django's command-line utility for administrative tasks."""
 import os
 import sys
+import logging
+from drf_spectacular.drainage import GENERATOR_STATS
 
 
 def main():
@@ -15,6 +17,11 @@ def main():
             "available on your PYTHONPATH environment variable? Did you "
             "forget to activate a virtual environment?"
         ) from exc
+
+    if sys.argv[1:2] == ["test"]:
+        logging.disable(logging.WARNING)
+
+        GENERATOR_STATS.silent = True
     execute_from_command_line(sys.argv)
 
 

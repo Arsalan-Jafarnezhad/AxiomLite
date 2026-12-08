@@ -12,7 +12,9 @@ from django.core.exceptions import ImproperlyConfigured
 from django.templatetags.static import static
 from dotenv import load_dotenv
 import moneyed
+import mimetypes
 
+mimetypes.add_type("application/javascript", ".js", True)
 # -----------------------------------------------------------------------------
 # Base configuration
 # -----------------------------------------------------------------------------
@@ -78,6 +80,11 @@ ALLOWED_HOSTS = env_list(
     "ALLOWED_HOSTS",
     RENDER_EXTERNAL_HOSTNAME or "127.0.0.1,localhost",
 )
+
+INTERNAL_IPS = [
+    "127.0.0.1",
+    "::1",
+]
 
 
 # -----------------------------------------------------------------------------

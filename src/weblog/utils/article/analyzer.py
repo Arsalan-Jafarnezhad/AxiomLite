@@ -41,6 +41,5 @@ class ArticleAnalyzer:
             )
 
         except Exception as e:
-            print(e)
             return offline_score, None, None
         return offline_score, result.score, asdict(result)

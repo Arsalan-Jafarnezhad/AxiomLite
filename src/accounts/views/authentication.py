@@ -2,9 +2,9 @@
 
 from typing import Any
 
-from allauth.account.views import LoginView
+from allauth.account.views import LoginView, LogoutView
 from django.contrib import messages
-from django.contrib.auth import get_user_model, login, logout
+from django.contrib.auth import get_user_model, login
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect
 from django.urls import reverse_lazy
@@ -98,27 +98,5 @@ class SignUpView(CreateView):
         return super().form_invalid(form)
 
 
-class SignOutView(APIView):
-    """Log out the current user."""
-
-    permission_classes = [AllowAny]
-
-    def post(
-        self,
-        request: Request,
-    ) -> Response:
-        """Log out the current session."""
-        username = request.user.get_username()
-
-        logout(request)
-
-        return Response(
-            {
-                "level": "success",
-                "message": (
-                    f"Goodbye, {username}. "
-                    "You've been signed out."
-                ),
-            },
-            status=status.HTTP_200_OK,
-        )
+class SignOutView(LogoutView):
+    """Use allauth's CSRF-protected logout confirmation and redirect flow."""

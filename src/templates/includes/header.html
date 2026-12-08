@@ -258,10 +258,14 @@
                     {% endif %}
                     <div class="divider my-1"></div>
                     <li>
-                        <button type="button" class="sign-out text-error">
-                            <span class="material-symbols-rounded">logout</span>
-                            Sign Out
-                        </button>
+                      <form method="post" action="{% url 'accounts:sign-out' %}">
+                          {% csrf_token %}
+
+                          <button type="submit" class="btn btn-ghost w-full justify-start text-error">
+                              <span class="material-symbols-rounded">logout</span>
+                              Sign Out
+                          </button>
+                      </form>
                     </li>
                 </ul>
             </div>
