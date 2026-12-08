@@ -1,0 +1,16 @@
+{# Context: title, description, icon, optional action_url/action_label/action_icon. #}
+<div class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-base-300 bg-base-100 px-6 py-12 text-center {{ extra_class }}"
+     role="status">
+    <div class="mb-4 flex size-14 items-center justify-center rounded-2xl bg-base-200 text-primary">
+        {% include "accounts/components/ui/icon.html" with icon_name=icon|default:"inbox" icon_size="text-3xl" only %}
+    </div>
+    <h3 class="text-lg font-bold text-base-content">{{ title }}</h3>
+    {% if description %}
+        <p class="mt-2 max-w-md text-sm leading-6 text-base-content/65">{{ description }}</p>
+    {% endif %}
+    {% if action_url and action_label %}
+        <div class="mt-6">
+            {% include "accounts/components/ui/button.html" with href=action_url label=action_label icon=action_icon variant="outline" size="sm" only %}
+        </div>
+    {% endif %}
+</div>

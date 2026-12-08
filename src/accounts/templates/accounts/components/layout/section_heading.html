@@ -1,0 +1,16 @@
+{# Section-level heading. Optional context: description, action_url/action_label. #}
+<div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between {{ extra_class }}">
+    <div class="min-w-0">
+        <h2 class="text-lg font-bold text-base-content sm:text-xl">{{ title }}</h2>
+        {% if description %}
+            <p class="mt-1 text-sm leading-6 text-base-content/60">{{ description }}</p>
+        {% endif %}
+    </div>
+    {% if action_url and action_label %}
+        <a href="{{ action_url }}"
+           class="shrink-0 text-sm font-semibold text-primary transition-colors hover:text-primary/80">
+            {{ action_label }}
+            {% include "accounts/components/ui/icon.html" with icon_name="arrow_forward" icon_size="text-base" only %}
+        </a>
+    {% endif %}
+</div>

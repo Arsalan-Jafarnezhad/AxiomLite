@@ -1,79 +1,58 @@
 document.addEventListener("DOMContentLoaded", () => {
-    const avatarInput = document.getElementById("id_avatar");
-    const avatarPreview = document.getElementById("avatar-preview");
-    const bioTextarea = document.querySelector("#id_biography");
-    const bioCounter = document.getElementById("bio-counter");
-    const saveButton = document.getElementById("save-btn");
-    const form = document.querySelector("form");
+    const form = document.getElementById("account-edit-form");
+    const avatarInput = form?.querySelector('input[type="file"][name="avatar"]');
+    const avatarImage = document.querySelector("[data-avatar-image]");
+    const avatarFallback = document.querySelector("[data-avatar-fallback]");
+    const submitButton = document.getElementById("account-save-button");
 
-    if (avatarInput && avatarPreview) {
-        avatarInput.addEventListener("change", (event) => {
-            const file = event.target.files[0];
-            if (file) {
-                if (!file.type.startsWith("image/")) {
-                    alert("Please select an image file.");
-                    avatarInput.value = "";
-                    return;
-                }
-                if (file.size > 5 * 1024 * 1024) {
-                    alert("Image size must be less than 5MB.");
-                    avatarInput.value = "";
-                    return;
-                }
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    avatarPreview.src = e.target.result;
-                    avatarPreview.style.transform = "scale(1.05)";
-                    setTimeout(() => {
-                        avatarPreview.style.transform = "scale(1)";
-                    }, 200);
-                };
-                reader.readAsDataURL(file);
+    if (avatarInput && avatarImage) {
+        avatarInput.addEventListener("change", () => {
+            const [file] = avatarInput.files || [];
+            if (!file) {
+                return;
             }
+
+            if (!file.type.startsWith("image/")) {
+                avatarInput.value = "";
+                return;
+            }
+
+            const previewUrl = URL.createObjectURL(file);
+            const previousUrl = avatarImage.dataset.objectUrl;
+            if (previousUrl) {
+                URL.revokeObjectURL(previousUrl);
+            }
+
+            avatarImage.src = previewUrl;
+            avatarImage.dataset.objectUrl = previewUrl;
+            avatarImage.classList.remove("hidden");
+            avatarFallback?.classList.add("hidden");
         });
     }
 
-    if (bioTextarea && bioCounter) {
-        const maxLength = bioTextarea.getAttribute("maxlength") || 2048;
-        const updateCounter = () => {
-            const length = bioTextarea.value.length;
-            bioCounter.textContent = length;
-            bioCounter.classList.remove("warning", "error");
-            if (length > maxLength * 0.9) {
-                bioCounter.classList.add("warning");
-            }
-            if (length > maxLength) {
-                bioCounter.classList.add("error");
-            }
-        };
-        bioTextarea.addEventListener("input", updateCounter);
-        updateCounter();
-    }
+    form?.addEventListener("submit", () => {
+        if (!submitButton) {
+            return;
+        }
 
-    if (form && saveButton) {
-        form.addEventListener("submit", (e) => {
-            saveButton.disabled = true;
-            saveButton.innerHTML = `
-                <span class="loading loading-spinner loading-sm"></span>
-                Saving...
-            `;
-            setTimeout(() => {
-                saveButton.disabled = false;
-                saveButton.innerHTML = `
-                    <span class="material-symbols-rounded" aria-hidden="true">save</span>
-                    Save Changes
-                `;
-            }, 3000);
-        });
-    }
+        submitButton.disabled = true;
+        submitButton.classList.add("loading");
+        const label = submitButton.querySelector("[data-submit-label]");
+        if (label) {
+            label.textContent = "Saving changes...";
+        }
+    });
 
-    const resetButton = form?.querySelector('button[type="reset"]');
-    if (resetButton && avatarPreview) {
-        const originalSrc = avatarPreview.src;
-        resetButton.addEventListener("click", () => {
-            setTimeout(() => {
-                avatarPreview.src = originalSrc;
-            }, 0);
-        });
-    }
+    window.addEventListener("pageshow", () => {
+        if (!submitButton) {
+            return;
+        }
+
+        submitButton.disabled = false;
+        submitButton.classList.remove("loading");
+        const label = submitButton.querySelector("[data-submit-label]");
+        if (label) {
+            label.textContent = "Save changes";
+        }
+    });
 });

@@ -1,0 +1,17 @@
+{# Page-level heading. Optional context: eyebrow, description, action_* values. #}
+<header class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between {{ extra_class }}">
+    <div class="min-w-0">
+        {% if eyebrow %}
+            <p class="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-primary">{{ eyebrow }}</p>
+        {% endif %}
+        <h1 class="text-2xl font-bold tracking-tight text-base-content sm:text-3xl">{{ title }}</h1>
+        {% if description %}
+            <p class="mt-2 max-w-2xl text-sm leading-6 text-base-content/65 sm:text-base">{{ description }}</p>
+        {% endif %}
+    </div>
+    {% if action_url and action_label %}
+        <div class="shrink-0">
+            {% include "accounts/components/ui/button.html" with href=action_url label=action_label icon=action_icon variant=action_variant size=action_size only %}
+        </div>
+    {% endif %}
+</header>

@@ -1,223 +1,134 @@
 {% extends "base.html" %}
 {% load static %}
+
+{% block title %}Sign in · {{ website_title }}{% endblock title %}
+
 {% block style %}
     <link rel="stylesheet" href="{% static 'styles/accounts/authentication/sign-in.css' %}">
 {% endblock style %}
+
 {% block content %}
-    <section class="relative min-h-screen overflow-hidden bg-base-200/50 flex items-center justify-center px-4 py-10 sm:py-16">
-        <div class="absolute -top-32 -left-24 w-96 h-96 rounded-full bg-primary/20 blur-3xl animate-blob"></div>
-        <div class="absolute top-1/3 -right-24 w-96 h-96 rounded-full bg-secondary/15 blur-3xl animate-blob" style="animation-delay: -4s;"></div>
-        <div class="absolute -bottom-32 left-1/3 w-96 h-96 rounded-full bg-accent/15 blur-3xl animate-blob" style="animation-delay: -8s;"></div>
+    <section class="accounts-auth-page flex min-h-screen w-full items-center justify-center px-4 py-8 sm:px-6 sm:py-12 lg:px-8"
+             aria-labelledby="sign-in-title">
+        <div class="auth-card grid w-full max-w-5xl overflow-hidden rounded-3xl border border-base-300 bg-base-100 shadow-xl lg:grid-cols-[0.88fr_1.12fr]">
+            <aside class="auth-aside relative hidden flex-col justify-between overflow-hidden bg-base-200 p-10 lg:flex xl:p-12">
+                <div class="relative z-10">
+                    <a href="{% url 'core:index' %}" class="inline-flex items-center gap-3 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
+                        <span class="flex size-12 items-center justify-center rounded-2xl border border-base-300 bg-base-100 p-2">
+                            <img src="{% static 'images/logo.webp' %}" alt="" class="size-full object-contain">
+                        </span>
+                        <span>
+                            <span class="block text-lg font-black tracking-tight text-base-content">AxiomLite</span>
+                            <span class="block text-xs text-base-content/55">Your workspace, connected.</span>
+                        </span>
+                    </a>
 
-        <div class="signin-card relative z-10 w-full max-w-4xl grid lg:grid-cols-2 rounded-3xl overflow-hidden shadow-2xl border border-base-content/10 bg-base-100/90 backdrop-blur-xl">
-            <aside class="hidden lg:flex relative flex-col justify-between p-10 bg-gradient-to-br from-primary/90 via-primary to-primary/80 text-primary-content overflow-hidden">
-                <div class="absolute -top-20 -right-16 w-64 h-64 rounded-full bg-primary-content/10 blur-3xl pointer-events-none"></div>
-                <div class="absolute -bottom-24 -left-10 w-64 h-64 rounded-full bg-primary-content/10 blur-3xl pointer-events-none"></div>
-
-                <div class="relative z-10 space-y-8">
-                    <div class="flex items-center gap-4">
-                        <div class="w-14 h-14 rounded-2xl bg-base-100/20 flex items-center justify-center backdrop-blur border border-base-100/30">
-                            <img src="{% static 'images/logo.webp' %}" alt="Logo" class="w-9 h-9 object-contain">
-                        </div>
-                        <div>
-                            <p class="font-black leading-none">AxiomLite</p>
-                            <p class="text-xs opacity-80">Modern Django Commerce</p>
-                        </div>
-                    </div>
-
-                    <div>
-                        <h2 class="text-3xl sm:text-4xl font-black leading-tight">
-                            Welcome Back
-                            <br>
-                            <span class="text-primary-content/90">Sign in to continue</span>
+                    <div class="mt-20 max-w-sm">
+                        <p class="text-xs font-bold uppercase tracking-[0.18em] text-primary">Your account</p>
+                        <h2 class="mt-4 text-3xl font-bold leading-tight tracking-tight text-base-content xl:text-4xl">
+                            Everything starts with a secure sign in.
                         </h2>
-                        <p class="opacity-80 mt-4 leading-7 max-w-md">Your dashboard, projects, and settings are waiting for you.</p>
-                    </div>
+                        <p class="mt-5 text-sm leading-7 text-base-content/65">
+                            Pick up where you left off and keep your account details, activity, and preferences in one place.
+                        </p>
 
-                    <ul class="space-y-4" role="list">
-                        <li class="flex items-start gap-3">
-                            <span class="material-symbols-rounded text-lg mt-1 shrink-0" aria-hidden="true">security</span>
-                            <div>
-                                <p class="font-semibold">Enterprise Security</p>
-                                <p class="text-sm opacity-75">Passwords hashed with Argon2, never stored in plain text.</p>
+                        <div class="mt-10 space-y-5">
+                            <div class="flex items-start gap-4">
+                                <span class="flex size-10 shrink-0 items-center justify-center rounded-xl border border-base-300 bg-base-100 text-primary">
+                                    <span class="material-symbols-rounded" aria-hidden="true">dashboard</span>
+                                </span>
+                                <div>
+                                    <p class="font-semibold text-base-content">Your personal dashboard</p>
+                                    <p class="mt-1 text-sm leading-6 text-base-content/55">A clear overview of your account.</p>
+                                </div>
                             </div>
-                        </li>
-                        <li class="flex items-start gap-3">
-                            <span class="material-symbols-rounded text-lg mt-1 shrink-0" aria-hidden="true">shield_person</span>
-                            <div>
-                                <p class="font-semibold">Session Protection</p>
-                                <p class="text-sm opacity-75">Unusual sign-ins are flagged and require verification.</p>
+                            <div class="flex items-start gap-4">
+                                <span class="flex size-10 shrink-0 items-center justify-center rounded-xl border border-base-300 bg-base-100 text-primary">
+                                    <span class="material-symbols-rounded" aria-hidden="true">manage_accounts</span>
+                                </span>
+                                <div>
+                                    <p class="font-semibold text-base-content">Profile and preferences</p>
+                                    <p class="mt-1 text-sm leading-6 text-base-content/55">Keep your information up to date.</p>
+                                </div>
                             </div>
-                        </li>
-                        <li class="flex items-start gap-3">
-                            <span class="material-symbols-rounded text-lg mt-1 shrink-0" aria-hidden="true">bolt</span>
-                            <div>
-                                <p class="font-semibold">Lightning Fast</p>
-                                <p class="text-sm opacity-75">Optimized Django backend with Redis caching.</p>
+                            <div class="flex items-start gap-4">
+                                <span class="flex size-10 shrink-0 items-center justify-center rounded-xl border border-base-300 bg-base-100 text-primary">
+                                    <span class="material-symbols-rounded" aria-hidden="true">history</span>
+                                </span>
+                                <div>
+                                    <p class="font-semibold text-base-content">Account activity</p>
+                                    <p class="mt-1 text-sm leading-6 text-base-content/55">Return to your recent work.</p>
+                                </div>
                             </div>
-                        </li>
-                    </ul>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="relative z-10 bg-base-100/10 font-mono text-xs text-primary-content rounded-xl overflow-hidden border border-base-100/20 mt-10">
-                    <div class="signin-terminal-bar flex items-center gap-2 px-4 py-3 bg-base-100/5">
-                        <span class="signin-dot w-3 h-3 rounded-full bg-error"></span>
-                        <span class="signin-dot w-3 h-3 rounded-full bg-warning"></span>
-                        <span class="signin-dot w-3 h-3 rounded-full bg-success"></span>
-                        <span class="ml-3 opacity-60">auth_session.py</span>
-                    </div>
-                    <div class="signin-terminal-body bg-base-100/5 text-primary-content p-4 min-h-[88px]">
-                        <p class="opacity-70"><span class="text-emerald-400">>>></span> <span class="text-sky-400">user</span> = <span class="text-orange-400">authenticate</span>(<span class="text-orange-400">email</span>, <span class="text-orange-400">password</span>)</p>
-                        <p data-line="1" class="min-h-[20px]"></p>
-                        <p data-line="2" class="min-h-[20px]"></p>
-                        <p data-line="3" class="min-h-[20px]"></p>
-                    </div>
-                </div>
+                <p class="relative z-10 mt-12 border-t border-base-300 pt-5 text-xs text-base-content/45">
+                    AxiomLite <span aria-hidden="true">·</span> A simpler place to manage your account.
+                </p>
             </aside>
 
-            <div class="p-8 md:p-10 relative">
-                <div class="flex justify-between items-start mb-8">
-                    <div>
-                        <div class="w-16 h-16 lg:hidden rounded-2xl bg-base-200 shadow-lg p-3 mb-5">
-                            <img src="{% static 'images/logo.webp' %}" alt="Logo" class="w-full h-full object-contain">
-                        </div>
-                        <h1 class="text-3xl md:text-4xl font-black">Welcome Back <span class="text-primary" aria-hidden="true">👋</span></h1>
-                        <p class="opacity-70 mt-2">Sign in to continue to your account.</p>
-                    </div>
-                    <a href="{% url 'core:index' %}" class="btn btn-circle btn-ghost lg:hidden" aria-label="Close and return home">
-                        <span class="material-symbols-rounded text-lg" aria-hidden="true">close</span>
+            <div class="auth-panel flex min-w-0 flex-col justify-center p-6 sm:p-10 lg:p-12">
+                <div class="mb-9 flex items-center justify-between gap-4 lg:hidden">
+                    <a href="{% url 'core:index' %}" class="inline-flex items-center gap-3">
+                        <span class="flex size-11 items-center justify-center rounded-xl border border-base-300 bg-base-200 p-2">
+                            <img src="{% static 'images/logo.webp' %}" alt="" class="size-full object-contain">
+                        </span>
+                        <span class="text-lg font-black tracking-tight">AxiomLite</span>
+                    </a>
+                    <a href="{% url 'core:index' %}" class="btn btn-ghost btn-sm rounded-xl" aria-label="Back to home">
+                        <span class="material-symbols-rounded" aria-hidden="true">close</span>
                     </a>
                 </div>
 
-                {% if form.non_field_errors %}
-                    {% for error in form.non_field_errors %}
-                        <div class="alert alert-error mb-6 flex items-center gap-3" role="alert">
-                            <span class="material-symbols-rounded" aria-hidden="true">error_outline</span>
-                            <span>{{ error }}</span>
-                        </div>
-                    {% endfor %}
-                {% endif %}
+                <div class="mb-8">
+                    <p class="text-sm font-semibold text-primary">Welcome back</p>
+                    <h1 id="sign-in-title" class="mt-2 text-3xl font-bold tracking-tight text-base-content sm:text-4xl">
+                        Sign in to AxiomLite
+                    </h1>
+                    <p class="mt-3 text-sm leading-6 text-base-content/60">
+                        Enter your email and password to continue.
+                    </p>
+                </div>
 
-                <form method="post" novalidate class="space-y-6" autocomplete="on">
+                {% include "accounts/components/forms/non_field_errors.html" with form=form %}
+
+                <form id="sign-in-form" method="post" novalidate class="space-y-5" autocomplete="on">
                     {% csrf_token %}
                     {% for fieldset in form.fieldsets %}
-                        {% if fieldset.name %}
-                            <div class="space-y-4">
-                                <h3 class="text-sm uppercase tracking-wider text-base-content/60 font-bold">{{ fieldset.name }}</h3>
-                        {% endif %}
                         {% for field in fieldset.fields %}
-                            {% if field.name == "remember" %}
-                                <div class="flex items-center justify-between rounded-xl bg-base-200 px-4 py-3">
-                                    <label for="{{ field.id_for_label }}" class="flex items-center gap-3 cursor-pointer select-none">
-                                        {{ field }}
-                                        <span class="font-medium">{{ field.label }}</span>
-                                    </label>
-                                    <span class="material-symbols-rounded text-success text-lg" aria-hidden="true">shield_check</span>
-                                </div>
-                                {% for error in field.errors %}
-                                    <div class="alert alert-error text-sm flex items-center gap-2">
-                                        <span class="material-symbols-rounded" aria-hidden="true">error_outline</span>
-                                        <span>{{ error }}</span>
-                                    </div>
-                                {% endfor %}
+                            {% if field.name == "login" %}
+                                {% include "accounts/components/forms/field.html" with field=field icon="mail" %}
                             {% elif field.name == "password" %}
-                                <div class="space-y-2">
-                                    <div class="flex items-center justify-between">
-                                        <label for="{{ field.id_for_label }}" class="label p-0">
-                                            <span class="label-text font-semibold">{{ field.label }}</span>
-                                        </label>
-                                        <a href="{% url 'account_reset_password' %}" class="text-xs font-semibold text-primary hover:underline">Forgot password?</a>
-                                    </div>
-                                    <div class="relative">
-                                        <span class="material-symbols-rounded absolute left-4 top-1/2 -translate-y-1/2 text-base-content/40 pointer-events-none" aria-hidden="true">lock</span>
-                                        {{ field }}
-                                    </div>
-                                    {% if field.help_text %}
-                                        <p class="text-xs text-base-content/60">{{ field.help_text }}</p>
-                                    {% endif %}
-                                    {% for error in field.errors %}
-                                        <div class="alert alert-error py-2 flex items-center gap-2">
-                                            <span class="material-symbols-rounded" aria-hidden="true">error_outline</span>
-                                            <span>{{ error }}</span>
-                                        </div>
-                                    {% endfor %}
-                                </div>
-                            {% elif field.name == "login" %}
-                                <div class="space-y-2">
-                                    <label for="{{ field.id_for_label }}" class="label p-0">
-                                        <span class="label-text font-semibold">{{ field.label }}</span>
-                                    </label>
-                                    <div class="relative">
-                                        <span class="material-symbols-rounded absolute left-4 top-1/2 -translate-y-1/2 text-base-content/40 pointer-events-none" aria-hidden="true">mail</span>
-                                        {{ field }}
-                                    </div>
-                                    {% if field.help_text %}
-                                        <p class="text-xs text-base-content/60">{{ field.help_text }}</p>
-                                    {% endif %}
-                                    {% for error in field.errors %}
-                                        <div class="alert alert-error py-2 flex items-center gap-2">
-                                            <span class="material-symbols-rounded" aria-hidden="true">error_outline</span>
-                                            <span>{{ error }}</span>
-                                        </div>
-                                    {% endfor %}
+                                {% include "accounts/components/forms/field.html" with field=field icon="lock" extra_class="auth-password-field" %}
+                                <div class="-mt-2 flex justify-end">
+                                    <a href="{% url 'account_reset_password' %}" class="text-sm font-semibold text-primary transition-colors hover:text-primary/80">
+                                        Forgot password?
+                                    </a>
                                 </div>
                             {% else %}
-                                <div class="space-y-2">
-                                    <label for="{{ field.id_for_label }}" class="label">
-                                        <span class="label-text font-semibold">{{ field.label }}</span>
-                                    </label>
-                                    {{ field }}
-                                    {% if field.help_text %}
-                                        <p class="text-xs text-base-content/60">{{ field.help_text }}</p>
-                                    {% endif %}
-                                    {% for error in field.errors %}
-                                        <div class="alert alert-error py-2 flex items-center gap-2">
-                                            <span class="material-symbols-rounded" aria-hidden="true">error_outline</span>
-                                            <span>{{ error }}</span>
-                                        </div>
-                                    {% endfor %}
-                                </div>
+                                {% include "accounts/components/forms/field.html" with field=field %}
                             {% endif %}
                         {% endfor %}
-                        {% if fieldset.name %}
-                            </div>
-                        {% endif %}
                     {% endfor %}
 
-                    <button id="submit-btn" type="submit" class="btn btn-primary btn-lg w-full rounded-xl gap-2">
-                        <span class="material-symbols-rounded" aria-hidden="true">login</span>
-                        <span>Sign In</span>
-                    </button>
-
-                    <p class="text-center text-sm text-base-content/70">
-                        New here?
-                        <a href="{% url 'account_signup' %}" class="font-semibold text-primary hover:underline ml-1">Create an account</a>
-                    </p>
-
-                    <div class="divider text-xs opacity-50">Security Features</div>
-                    <div class="grid grid-cols-3 gap-3 text-center">
-                        <div class="rounded-xl bg-base-200 p-4 hover:bg-base-300/50 transition-colors">
-                            <span class="material-symbols-rounded text-success text-2xl" aria-hidden="true">encryption</span>
-                            <p class="mt-2 text-xs font-semibold">Encrypted</p>
-                        </div>
-                        <div class="rounded-xl bg-base-200 p-4 hover:bg-base-300/50 transition-colors">
-                            <span class="material-symbols-rounded text-info text-2xl" aria-hidden="true">shield</span>
-                            <p class="mt-2 text-xs font-semibold">Protected</p>
-                        </div>
-                        <div class="rounded-xl bg-base-200 p-4 hover:bg-base-300/50 transition-colors">
-                            <span class="material-symbols-rounded text-warning text-2xl" aria-hidden="true">speed</span>
-                            <p class="mt-2 text-xs font-semibold">Optimized</p>
-                        </div>
-                    </div>
-
-                    <p class="text-center text-xs text-base-content/50">
-                        Press <kbd class="kbd kbd-sm">/</kbd> to focus email field
-                    </p>
+                    {% include "accounts/components/ui/button.html" with label="Sign in" button_type="submit" button_id="submit-btn" icon="login" size="lg" block=True extra_class="auth-submit mt-2 rounded-xl" %}
                 </form>
+
+                <div class="mt-8 border-t border-base-300 pt-6 text-center">
+                    <p class="text-sm text-base-content/60">
+                        Don't have an account?
+                        <a href="{% url 'accounts:sign-up' %}" class="ml-1 font-semibold text-primary hover:underline">
+                            Create one
+                        </a>
+                    </p>
+                </div>
             </div>
         </div>
     </section>
 {% endblock content %}
+
 {% block script %}
     <script src="{% static 'scripts/accounts/authentication/sign-in.js' %}" defer></script>
 {% endblock script %}

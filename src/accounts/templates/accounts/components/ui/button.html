@@ -1,0 +1,33 @@
+{# Button or link-button. Pass href to render an anchor; otherwise a button is rendered. #}
+{% if href %}
+    <a href="{{ href }}"
+       class="btn {% if variant == 'secondary' %}btn-secondary{% elif variant == 'accent' %}btn-accent{% elif variant == 'neutral' %}btn-neutral{% elif variant == 'ghost' %}btn-ghost{% elif variant == 'outline' %}btn-outline btn-primary{% elif variant == 'success' %}btn-success{% elif variant == 'warning' %}btn-warning{% elif variant == 'error' %}btn-error{% elif variant == 'info' %}btn-info{% else %}btn-primary{% endif %} {% if size == 'xs' %}btn-xs{% elif size == 'sm' %}btn-sm{% elif size == 'lg' %}btn-lg{% elif size == 'xl' %}btn-xl{% else %}btn-md{% endif %}{% if block %} w-full{% endif %}{% if disabled %} pointer-events-none opacity-50{% endif %}{% if loading %} loading{% endif %} {{ extra_class }}"
+       {% if aria_label %}aria-label="{{ aria_label }}"{% endif %}
+       {% if disabled %}aria-disabled="true" tabindex="-1"{% endif %}
+       {% if target %}target="{{ target }}"{% endif %}
+       {% if rel %}rel="{{ rel }}"{% endif %}>
+        {% if icon and icon_position == "end" %}
+            {{ label }}
+            {% include "accounts/components/ui/icon.html" with icon_name=icon icon_size=icon_size icon_class=icon_class only %}
+        {% else %}
+            {% include "accounts/components/ui/icon.html" with icon_name=icon icon_size=icon_size icon_class=icon_class only %}
+            {{ label }}
+        {% endif %}
+    </a>
+{% else %}
+    <button type="{{ button_type|default:'button' }}"
+            class="btn {% if variant == 'secondary' %}btn-secondary{% elif variant == 'accent' %}btn-accent{% elif variant == 'neutral' %}btn-neutral{% elif variant == 'ghost' %}btn-ghost{% elif variant == 'outline' %}btn-outline btn-primary{% elif variant == 'success' %}btn-success{% elif variant == 'warning' %}btn-warning{% elif variant == 'error' %}btn-error{% elif variant == 'info' %}btn-info{% else %}btn-primary{% endif %} {% if size == 'xs' %}btn-xs{% elif size == 'sm' %}btn-sm{% elif size == 'lg' %}btn-lg{% elif size == 'xl' %}btn-xl{% else %}btn-md{% endif %}{% if block %} w-full{% endif %}{% if loading %} loading{% endif %} {{ extra_class }}"
+            {% if button_name %}name="{{ button_name }}"{% endif %}
+            {% if button_value %}value="{{ button_value }}"{% endif %}
+            {% if button_id %}id="{{ button_id }}"{% endif %}
+            {% if aria_label %}aria-label="{{ aria_label }}"{% endif %}
+            {% if disabled %}disabled{% endif %}>
+        {% if icon and icon_position == "end" %}
+            {{ label }}
+            {% include "accounts/components/ui/icon.html" with icon_name=icon icon_size=icon_size icon_class=icon_class only %}
+        {% else %}
+            {% include "accounts/components/ui/icon.html" with icon_name=icon icon_size=icon_size icon_class=icon_class only %}
+            {{ label }}
+        {% endif %}
+    </button>
+{% endif %}

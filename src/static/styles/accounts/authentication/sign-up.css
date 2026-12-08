@@ -1,86 +1,97 @@
-/* Input focus lift */
-.input {
-    transition: all 0.25s ease;
+/* Shared presentation rules for Accounts authentication pages. */
+body:has(.accounts-auth-page) nav.navbar,
+body:has(.accounts-auth-page) #sidebar,
+body:has(.accounts-auth-page) footer {
+    display: none !important;
 }
 
-.input:focus {
-    transform: translateY(-1px);
+body:has(.accounts-auth-page) #content {
+    min-height: 100vh;
 }
 
-/* Card entrance */
-.signin-card {
-    animation: signin-fade-up 0.5s ease;
+.auth-card {
+    animation: auth-card-enter 220ms ease-out both;
 }
 
-/* Buttons */
-.btn {
-    transition: 0.25s;
+.auth-aside {
+    isolation: isolate;
 }
 
-.btn:hover {
-    transform: translateY(-2px);
+.auth-aside::after {
+    position: absolute;
+    right: -5rem;
+    bottom: 5rem;
+    z-index: -1;
+    width: 15rem;
+    height: 15rem;
+    border: 1px solid currentColor;
+    border-radius: 2rem;
+    content: "";
+    opacity: 0.06;
+    transform: rotate(28deg);
 }
 
-.btn:active {
-    transform: scale(0.98);
+.auth-panel .input {
+    min-height: 3.15rem;
 }
 
-/* Ambient background blobs */
-.animate-blob {
-    animation: signin-float 10s ease-in-out infinite;
+.auth-password-field .relative {
+    min-width: 0;
 }
 
-/* Terminal signature */
-.signin-terminal {
-    background: rgba(0, 0, 0, 0.28);
-}
-
-.signin-terminal-bar {
-    display: flex;
+.auth-password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 0.45rem;
+    display: inline-flex;
+    width: 2.25rem;
+    height: 2.25rem;
     align-items: center;
-    gap: 0.4rem;
-    padding: 0.55rem 0.9rem;
-    background: rgba(0, 0, 0, 0.18);
+    justify-content: center;
+    border-radius: 0.65rem;
+    color: currentColor;
+    opacity: 0.6;
+    transform: translateY(-50%);
+    transition: opacity 140ms ease, background-color 140ms ease;
 }
 
-.signin-dot {
-    width: 0.55rem;
-    height: 0.55rem;
-    border-radius: 9999px;
-    display: inline-block;
+.auth-password-toggle:hover {
+    background-color: rgb(127 127 127 / 14%);
+    opacity: 1;
 }
 
-.signin-terminal-body {
-    padding: 0.9rem 1rem 1.1rem;
-    line-height: 1.7;
-    min-height: 5.5rem;
+.auth-password-toggle:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
 }
 
-@keyframes signin-fade-up {
+.auth-submit {
+    min-height: 3.25rem;
+    font-weight: 700;
+}
+
+@keyframes auth-card-enter {
     from {
         opacity: 0;
-        transform: translateY(20px);
+        transform: translateY(8px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
     }
 }
 
-@keyframes signin-float {
-    0%, 100% {
-        transform: translate(0, 0);
-    }
-    50% {
-        transform: translate(0, -18px);
+@media (max-width: 640px) {
+    .auth-card {
+        border-radius: 1.35rem;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .signin-card,
-    .animate-blob,
-    .input,
-    .btn {
+    .auth-card,
+    .auth-panel .input,
+    .auth-password-toggle {
         animation: none;
         transition: none;
     }

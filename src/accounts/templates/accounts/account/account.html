@@ -1,175 +1,261 @@
 {% extends "base.html" %}
 {% load static %}
-{% block style %}
-    <link rel="stylesheet" href="{% static 'styles/accounts/account/account.css' %}" />
-{% endblock style %}
-{% block content %}
-    <section class="container mx-auto max-w-7xl px-4 py-8 sm:py-10">
-        <div class="hero card-gradient relative overflow-hidden rounded-3xl text-primary-content shadow-2xl">
-            <div class="absolute -top-20 -right-16 w-72 h-72 rounded-full bg-base-100/10 blur-3xl pointer-events-none"></div>
-            <div class="absolute -bottom-24 -left-10 w-72 h-72 rounded-full bg-base-100/10 blur-3xl pointer-events-none"></div>
-            <div class="hero-content relative z-10 w-full justify-between flex-col lg:flex-row gap-8 py-12">
-                <div class="max-w-xl">
-                    <h1 class="text-4xl sm:text-5xl font-black leading-tight">
-                        Welcome back,
-                        <span class="hero-name-pill">
-                            {{ request.user.first_name|default:request.user.username }}
-                        </span>
-                        <span aria-hidden="true">👋</span>
-                    </h1>
-                    <p class="mt-4 opacity-90">
-                        Manage your products, blog posts, support tickets and account information from one place.
-                    </p>
-                    <div class="flex flex-wrap gap-3 mt-8">
-                        <a href="{% url 'accounts:account-edit' %}"
-                           class="btn btn-sm bg-base-100 text-primary border-none hover:bg-base-200 gap-2">
-                            <span class="material-symbols-rounded" aria-hidden="true">edit</span>
-                            Edit Profile
-                        </a>
-                        <a href="{% url 'account_email' %}"
-                           class="btn btn-sm btn-ghost text-primary-content border-primary-content/30 hover:bg-base-100/10 gap-2">
-                            <span class="material-symbols-rounded" aria-hidden="true">settings</span>
-                            Account Settings
-                        </a>
-                    </div>
-                </div>
-                <img src="{% static 'images/logo.webp' %}"
-                     class="hidden lg:block w-36 drop-shadow-2xl"
-                     alt="Site logo" />
-            </div>
-        </div>
+{% load humanize %}
 
-        <div class="grid lg:grid-cols-3 gap-6 mt-8">
-            <div class="card bg-base-100 shadow-xl border border-base-300">
-                <div class="card-body items-center text-center">
-                    <div class="avatar">
-                        <div class="avatar-ring w-28 rounded-full ring ring-primary ring-offset-base-100 ring-offset-2">
-                            {% if request.user.profile.avatar %}
-                                <img src="{{ request.user.profile.avatar.url }}"
-                                     alt="{{ request.user.username }}'s avatar" />
-                            {% else %}
-                                <img src="{% static 'images/defaults/avatar.webp' %}" alt="Default avatar" />
-                            {% endif %}
-                        </div>
-                    </div>
-                    <h2 class="text-2xl font-bold mt-3">
-                        {{ request.user.get_full_name|default:request.user.username }}
-                    </h2>
-                    <div class="w-full flex justify-evenly items-center">
-                        <div class="w-1/4">
-                            <p class="text-base-content/70">@{{ request.user.username }}</p>
-                        </div>
-                        <div class="w-12 h-16">
-                            <i class="!w-full !h-full cif-{{ country }}" aria-hidden="true"></i>
-                        </div>
-                    </div>
-                    <div class="divider my-3"></div>
-                    <div class="grid grid-cols-2 gap-5 w-full text-center">
-                        <div>
-                            <div class="text-xs uppercase opacity-60">Member Since</div>
-                            <div class="font-bold mt-1">{{ request.user.date_joined|date:"Y" }}</div>
-                        </div>
-                        <div>
-                            <div class="text-xs uppercase opacity-60">Last Login</div>
-                            <div class="font-bold mt-1">{{ request.user.last_login|date:"M d" }}</div>
-                        </div>
-                    </div>
-                    <div class="w-full mt-6">
-                        <progress class="progress progress-primary w-full"
-                                  value="{{ user.profile.completion_percent|default:88 }}"
-                                  max="100"
-                                  aria-label="Profile completion"></progress>
-                        <div class="text-sm opacity-70 mt-1">
-                            Profile Completion • {{ user.profile.completion_percent|default:88 }}%
-                        </div>
-                    </div>
-                    <div class="w-full flex flex-col items-start mt-6">
-                        <b class="text-xl font-bold">Missing Profile Items:</b>
-                        <div class="w-full flex flex-wrap justify-center gap-2">
-                            {% for missing_profile_item in user.profile.missing_profile_items %}
-                                <span class="badge badge-ghost gap-2 badge-pop">
-                                    <span class="material-symbols-rounded text-error" aria-hidden="true">error_outline</span>
-                                    {{ missing_profile_item }}
-                                </span>
-                            {% endfor %}
-                        </div>
-                    </div>
-                    {% if request.user.is_verified or request.user.is_premium or request.user.is_staff or request.user.is_media %}
-                        <div class="divider my-3"></div>
-                        <div class="w-full flex flex-wrap justify-center gap-2">
-                            {% if request.user.is_verified %}
-                                <span class="badge badge-ghost gap-2 badge-pop">
-                                    <span class="material-symbols-rounded text-success" aria-hidden="true">verified</span>
-                                    Verified
-                                </span>
-                            {% endif %}
-                            {% if request.user.is_premium %}
-                                <span class="badge badge-ghost gap-2 badge-pop">
-                                    <span class="material-symbols-rounded text-amber-400" aria-hidden="true">workspace_premium</span>
-                                    Premium
-                                </span>
-                            {% endif %}
-                            {% if request.user.is_staff %}
-                                <span class="badge badge-ghost gap-2 badge-pop">
-                                    <span class="material-symbols-rounded text-error" aria-hidden="true">shield</span>
-                                    Staff
-                                </span>
-                            {% endif %}
-                            {% if request.user.is_media %}
-                                <span class="badge badge-ghost gap-2 badge-pop">
-                                    <span class="material-symbols-rounded text-sky-400" aria-hidden="true">article</span>
-                                    Media
-                                </span>
-                            {% endif %}
-                        </div>
-                    {% endif %}
-                    <a href="{% url 'accounts:account-edit' %}"
-                       class="btn btn-outline btn-primary btn-sm w-full mt-6 gap-2">
-                        <span class="material-symbols-rounded" aria-hidden="true">edit</span>
-                        Edit Profile
+{% block title %}Account overview · {{ website_title }}{% endblock title %}
+
+{% block style %}
+    <link rel="stylesheet" href="{% static 'styles/accounts/account/account.css' %}">
+{% endblock style %}
+
+{% block content %}
+    {% url 'accounts:account-edit' as account_edit_url %}
+    {% url 'accounts:account-detail' as account_detail_url %}
+    {% url 'accounts:profile' request.user.username as public_profile_url %}
+    {% with profile=request.user.profile %}
+        <section class="accounts-dashboard mx-auto w-full max-w-7xl px-4 py-7 sm:px-6 sm:py-9 xl:px-8"
+                 aria-labelledby="account-dashboard-title">
+            <header class="dashboard-heading mb-7 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+                <div class="min-w-0">
+                    <p class="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-primary">Your workspace</p>
+                    <h1 id="account-dashboard-title" class="text-2xl font-bold tracking-tight text-base-content sm:text-3xl">
+                        Welcome back, {{ profile.display_name|default:request.user.first_name|default:request.user.username }}
+                    </h1>
+                    <p class="mt-2 max-w-2xl text-sm leading-6 text-base-content/60 sm:text-base">
+                        Your account overview, profile progress, and useful shortcuts in one place.
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    {% include "accounts/components/ui/button.html" with href=account_edit_url label="Edit profile" icon="edit" size="md" extra_class="rounded-xl" %}
+                    <a href="{{ public_profile_url }}"
+                       class="btn btn-ghost rounded-xl border border-base-300 bg-base-100">
+                        <span class="material-symbols-rounded" aria-hidden="true">open_in_new</span>
+                        View public profile
                     </a>
                 </div>
-            </div>
+            </header>
 
-            <div class="lg:col-span-2">
-                <div class="grid sm:grid-cols-2 gap-5">
-                    <div class="stat stat-card bg-base-100 rounded-2xl shadow border border-base-300">
-                        <div class="stat-figure text-primary text-4xl">
-                            <span class="material-symbols-rounded" aria-hidden="true">inventory_2</span>
+            <div class="grid grid-cols-1 gap-5 xl:grid-cols-12">
+                <section class="dashboard-panel overflow-hidden xl:col-span-8"
+                         aria-labelledby="profile-summary-title">
+                    <div class="flex flex-col gap-6 p-5 sm:p-7 md:flex-row md:items-center">
+                        <div class="flex min-w-0 flex-1 items-center gap-4 sm:gap-5">
+                            {% if profile.avatar %}
+                                {% include "accounts/components/ui/avatar.html" with image_url=profile.avatar.url alt=request.user.username avatar_size="size-20 sm:size-24" with_ring=True %}
+                            {% else %}
+                                {% include "accounts/components/ui/avatar.html" with fallback_text=profile.display_name|default:request.user.get_full_name|default:request.user.username avatar_size="size-20 sm:size-24" with_ring=True %}
+                            {% endif %}
+                            <div class="min-w-0">
+                                <p class="mb-1 text-xs font-semibold uppercase tracking-wider text-base-content/45">Account profile</p>
+                                <h2 id="profile-summary-title" class="truncate text-xl font-bold text-base-content sm:text-2xl">
+                                    {{ profile.display_name|default:request.user.get_full_name|default:request.user.username }}
+                                </h2>
+                                <p class="mt-1 truncate text-sm text-base-content/55">@{{ request.user.username }}</p>
+                                {% if request.user.email %}
+                                    <p class="mt-1 truncate text-sm text-base-content/55">{{ request.user.email }}</p>
+                                {% endif %}
+                                {% if profile.biography %}
+                                    <p class="mt-3 line-clamp-2 max-w-xl text-sm leading-6 text-base-content/60">{{ profile.biography }}</p>
+                                {% endif %}
+                            </div>
                         </div>
-                        <div class="stat-title">Products</div>
-                        <div class="stat-value" data-count="{{ product_count|default:0 }}">0</div>
-                        <div class="stat-desc">Active products</div>
-                    </div>
-                    <div class="stat stat-card bg-base-100 rounded-2xl shadow border border-base-300">
-                        <div class="stat-figure text-secondary text-4xl">
-                            <span class="material-symbols-rounded" aria-hidden="true">article</span>
+
+                        <div class="flex flex-wrap gap-2 md:max-w-xs md:justify-end">
+                            {% if request.user.is_verified %}
+                                {% include "accounts/components/ui/badge.html" with label="Verified" variant="success" icon="verified" %}
+                            {% endif %}
+                            {% if request.user.is_premium %}
+                                {% include "accounts/components/ui/badge.html" with label="Premium" variant="warning" icon="workspace_premium" %}
+                            {% endif %}
+                            {% if request.user.is_staff %}
+                                {% include "accounts/components/ui/badge.html" with label="Staff" variant="info" icon="admin_panel_settings" %}
+                            {% endif %}
+                            {% if request.user.is_media %}
+                                {% include "accounts/components/ui/badge.html" with label="Media" variant="secondary" icon="article" %}
+                            {% endif %}
+                            {% if profile.is_private %}
+                                {% include "accounts/components/ui/badge.html" with label="Private profile" variant="neutral" icon="lock" %}
+                            {% endif %}
+                            {% if not request.user.is_verified %}
+                                {% include "accounts/components/ui/badge.html" with label="Not verified" variant="warning" icon="info" %}
+                            {% endif %}
                         </div>
-                        <div class="stat-title">Blog Posts</div>
-                        <div class="stat-value" data-count="{{ weblog_count|default:0 }}">0</div>
-                        <div class="stat-desc">Published articles</div>
                     </div>
-                    <div class="stat stat-card bg-base-100 rounded-2xl shadow border border-base-300">
-                        <div class="stat-figure text-success text-4xl">
-                            <span class="material-symbols-rounded" aria-hidden="true">confirmation_number</span>
+
+                    <div class="grid grid-cols-2 border-t border-base-300 bg-base-200/35 sm:grid-cols-4">
+                        <div class="dashboard-meta-item">
+                            <span class="material-symbols-rounded text-base-content/45" aria-hidden="true">calendar_month</span>
+                            <span class="dashboard-meta-label">Member since</span>
+                            <strong>{{ request.user.date_joined|date:"M Y" }}</strong>
                         </div>
-                        <div class="stat-title">Tickets</div>
-                        <div class="stat-value" data-count="{{ ticket_count|default:0 }}">0</div>
-                        <div class="stat-desc">Total support tickets</div>
-                    </div>
-                    <div class="stat stat-card bg-base-100 rounded-2xl shadow border border-base-300">
-                        <div class="stat-figure text-warning text-4xl">
-                            <span class="material-symbols-rounded" aria-hidden="true">favorite</span>
+                        <div class="dashboard-meta-item">
+                            <span class="material-symbols-rounded text-base-content/45" aria-hidden="true">schedule</span>
+                            <span class="dashboard-meta-label">Last login</span>
+                            {% if request.user.last_login %}
+                                <strong>{{ request.user.last_login|date:"M d, Y" }}</strong>
+                            {% else %}
+                                <strong>First session</strong>
+                            {% endif %}
                         </div>
-                        <div class="stat-title">Favorites</div>
-                        <div class="stat-value" data-count="{{ favorite_count|default:0 }}">0</div>
-                        <div class="stat-desc">Saved items</div>
+                        <div class="dashboard-meta-item">
+                            <span class="material-symbols-rounded text-base-content/45" aria-hidden="true">military_tech</span>
+                            <span class="dashboard-meta-label">Level</span>
+                            <strong>{{ profile.level|default:1 }}</strong>
+                        </div>
+                        <div class="dashboard-meta-item">
+                            <span class="material-symbols-rounded text-base-content/45" aria-hidden="true">stars</span>
+                            <span class="dashboard-meta-label">Points</span>
+                            <strong>{{ profile.points|default:0|intcomma }}</strong>
+                        </div>
                     </div>
-                </div>
+                </section>
+
+                <section class="dashboard-panel xl:col-span-4"
+                         aria-labelledby="profile-progress-title">
+                    <div class="p-5 sm:p-6">
+                        <div class="flex items-start justify-between gap-4">
+                            <div>
+                                <p class="text-xs font-bold uppercase tracking-[0.15em] text-primary">Keep going</p>
+                                <h2 id="profile-progress-title" class="mt-2 text-lg font-bold">Profile completion</h2>
+                            </div>
+                            <span class="dashboard-progress-value">{{ profile.completion_percent|default:0 }}%</span>
+                        </div>
+                        <progress class="progress progress-primary mt-5 h-2 w-full"
+                                  value="{{ profile.completion_percent|default:0 }}"
+                                  max="100"
+                                  aria-label="Profile completion"></progress>
+                        <p class="mt-3 text-sm leading-6 text-base-content/60">
+                            A complete profile helps people recognize you across AxiomLite.
+                        </p>
+
+                        {% if profile.missing_profile_items %}
+                            <div class="mt-5 border-t border-base-300 pt-4">
+                                <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-base-content/45">Still to add</p>
+                                <ul class="space-y-2" role="list">
+                                    {% for item in profile.missing_profile_items %}
+                                        <li class="flex items-center gap-2 text-sm text-base-content/70">
+                                            <span class="material-symbols-rounded text-base text-warning" aria-hidden="true">radio_button_unchecked</span>
+                                            {{ item }}
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% else %}
+                            <div class="mt-5 flex items-center gap-2 rounded-xl border border-success/20 bg-success/5 px-3 py-3 text-sm text-success">
+                                <span class="material-symbols-rounded" aria-hidden="true">check_circle</span>
+                                Your profile is complete.
+                            </div>
+                        {% endif %}
+
+                        <a href="{{ account_edit_url }}"
+                           class="btn btn-outline btn-primary mt-5 w-full rounded-xl">
+                            Complete your profile
+                            <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+                        </a>
+                    </div>
+                </section>
+
+                <section class="xl:col-span-12" aria-labelledby="activity-overview-title">
+                    <div class="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-[0.15em] text-primary">Your activity</p>
+                            <h2 id="activity-overview-title" class="mt-1 text-lg font-bold text-base-content">Activity overview</h2>
+                        </div>
+                        <p class="text-xs text-base-content/45">A snapshot of your AxiomLite activity</p>
+                    </div>
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                        {% include "accounts/components/ui/stat_card.html" with label="Products" value=product_count|default:0 description="Your active products" icon="inventory_2" icon_color="primary" extra_class="dashboard-stat-card" %}
+                        {% include "accounts/components/ui/stat_card.html" with label="Blog posts" value=weblog_count|default:0 description="Your published articles" icon="article" icon_color="secondary" extra_class="dashboard-stat-card" %}
+                        {% include "accounts/components/ui/stat_card.html" with label="Support tickets" value=ticket_count|default:0 description="Your submitted requests" icon="support_agent" icon_color="info" extra_class="dashboard-stat-card" %}
+                        {% include "accounts/components/ui/stat_card.html" with label="Favorites" value=favorite_count|default:0 description="Items you have saved" icon="favorite" icon_color="error" extra_class="dashboard-stat-card" %}
+                    </div>
+                </section>
+
+                <section class="dashboard-panel xl:col-span-7"
+                         aria-labelledby="quick-actions-title">
+                    <div class="p-5 sm:p-6">
+                        <div class="mb-5">
+                            <p class="text-xs font-bold uppercase tracking-[0.15em] text-primary">Shortcuts</p>
+                            <h2 id="quick-actions-title" class="mt-1 text-lg font-bold">Quick actions</h2>
+                        </div>
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            <a href="{{ account_edit_url }}" class="dashboard-action-card group">
+                                <span class="dashboard-action-icon"><span class="material-symbols-rounded" aria-hidden="true">edit</span></span>
+                                <span class="min-w-0 flex-1">
+                                    <strong>Edit profile</strong>
+                                    <small>Update your personal details</small>
+                                </span>
+                                <span class="material-symbols-rounded dashboard-action-arrow" aria-hidden="true">arrow_outward</span>
+                            </a>
+                            <a href="{{ account_detail_url }}" class="dashboard-action-card group">
+                                <span class="dashboard-action-icon"><span class="material-symbols-rounded" aria-hidden="true">manage_accounts</span></span>
+                                <span class="min-w-0 flex-1">
+                                    <strong>Account details</strong>
+                                    <small>Review your account information</small>
+                                </span>
+                                <span class="material-symbols-rounded dashboard-action-arrow" aria-hidden="true">arrow_outward</span>
+                            </a>
+                            <a href="{% url 'account_email' %}" class="dashboard-action-card group">
+                                <span class="dashboard-action-icon"><span class="material-symbols-rounded" aria-hidden="true">mail</span></span>
+                                <span class="min-w-0 flex-1">
+                                    <strong>Email addresses</strong>
+                                    <small>Manage your sign-in email</small>
+                                </span>
+                                <span class="material-symbols-rounded dashboard-action-arrow" aria-hidden="true">arrow_outward</span>
+                            </a>
+                            <a href="{% url 'account_change_password' %}" class="dashboard-action-card group">
+                                <span class="dashboard-action-icon"><span class="material-symbols-rounded" aria-hidden="true">lock</span></span>
+                                <span class="min-w-0 flex-1">
+                                    <strong>Change password</strong>
+                                    <small>Keep your account secure</small>
+                                </span>
+                                <span class="material-symbols-rounded dashboard-action-arrow" aria-hidden="true">arrow_outward</span>
+                            </a>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="dashboard-panel xl:col-span-5"
+                         aria-labelledby="account-links-title">
+                    <div class="p-5 sm:p-6">
+                        <div class="mb-5">
+                            <p class="text-xs font-bold uppercase tracking-[0.15em] text-primary">Explore</p>
+                            <h2 id="account-links-title" class="mt-1 text-lg font-bold">Your AxiomLite</h2>
+                        </div>
+                        <div class="space-y-3">
+                            <a href="{{ public_profile_url }}" class="dashboard-link-row">
+                                <span class="material-symbols-rounded" aria-hidden="true">person</span>
+                                <span class="flex-1">Public profile</span>
+                                <span class="material-symbols-rounded text-base-content/35" aria-hidden="true">arrow_forward</span>
+                            </a>
+                            <a href="{% url 'catalog:storefront' %}" class="dashboard-link-row">
+                                <span class="material-symbols-rounded" aria-hidden="true">storefront</span>
+                                <span class="flex-1">Visit storefront</span>
+                                <span class="material-symbols-rounded text-base-content/35" aria-hidden="true">arrow_forward</span>
+                            </a>
+                            {% if request.user.is_staff %}
+                                <a href="/admin/" class="dashboard-link-row">
+                                    <span class="material-symbols-rounded" aria-hidden="true">admin_panel_settings</span>
+                                    <span class="flex-1">Administration</span>
+                                    <span class="material-symbols-rounded text-base-content/35" aria-hidden="true">arrow_forward</span>
+                                </a>
+                            {% endif %}
+                        </div>
+                        <div class="mt-5 rounded-xl bg-base-200/60 p-4">
+                            <div class="flex items-start gap-3">
+                                <span class="material-symbols-rounded mt-0.5 text-primary" aria-hidden="true">tips_and_updates</span>
+                                <p class="text-xs leading-5 text-base-content/60">
+                                    Keep your profile information current and use a strong, unique password to protect your account.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
             </div>
-        </div>
-    </section>
+        </section>
+    {% endwith %}
 {% endblock content %}
+
 {% block script %}
     <script src="{% static 'scripts/accounts/account/account.js' %}" defer></script>
 {% endblock script %}

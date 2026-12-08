@@ -1,0 +1,11 @@
+{# Context: label, value, optional description, icon, icon_color, extra_class. #}
+<div class="stat rounded-2xl border border-base-300 bg-base-100 {{ extra_class }}">
+    {% if icon %}
+        <div class="stat-figure {% if icon_color == 'secondary' %}text-secondary{% elif icon_color == 'accent' %}text-accent{% elif icon_color == 'info' %}text-info{% elif icon_color == 'success' %}text-success{% elif icon_color == 'warning' %}text-warning{% elif icon_color == 'error' %}text-error{% else %}text-primary{% endif %}">
+            {% include "accounts/components/ui/icon.html" with icon_name=icon icon_size="text-3xl" only %}
+        </div>
+    {% endif %}
+    <div class="stat-title">{{ label }}</div>
+    <div class="stat-value" data-count-up="{{ value|default:0 }}">{{ value|default:"0" }}</div>
+    {% if description %}<div class="stat-desc">{{ description }}</div>{% endif %}
+</div>

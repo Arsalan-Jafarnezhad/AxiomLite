@@ -1,0 +1,5 @@
+{# Context: label, optional variant (primary/secondary/accent/neutral/ghost/outline/success/warning/error/info), icon. #}
+<span class="badge {% if variant == 'secondary' %}badge-secondary{% elif variant == 'accent' %}badge-accent{% elif variant == 'neutral' %}badge-neutral{% elif variant == 'outline' %}badge-outline badge-primary{% elif variant == 'success' %}badge-success{% elif variant == 'warning' %}badge-warning{% elif variant == 'error' %}badge-error{% elif variant == 'info' %}badge-info{% elif variant == 'primary' %}badge-primary{% else %}badge-ghost{% endif %} {{ extra_class }}">
+    {% include "accounts/components/ui/icon.html" with icon_name=icon icon_size="text-sm" only %}
+    {{ label }}
+</span>

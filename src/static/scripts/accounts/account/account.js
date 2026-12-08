@@ -1,50 +1,45 @@
+/* Accounts dashboard enhancements. The page remains fully usable without JS. */
 document.addEventListener("DOMContentLoaded", () => {
-    const statValues = document.querySelectorAll(".stat-value[data-count]");
+    const counters = document.querySelectorAll("[data-count-up]");
+
+    if (!counters.length) {
+        return;
+    }
+
     const prefersReducedMotion = window.matchMedia(
         "(prefers-reduced-motion: reduce)",
     ).matches;
 
-    if (statValues.length && !prefersReducedMotion) {
-        const animateCount = (element) => {
-            const target = parseInt(element.dataset.count, 10);
-            const duration = 1500;
-            const startTime = performance.now();
+    counters.forEach((counter) => {
+        const target = Number.parseInt(counter.dataset.countUp ?? "", 10);
 
-            const update = (currentTime) => {
-                const elapsed = currentTime - startTime;
-                const progress = Math.min(elapsed / duration, 1);
-                const eased = 1 - Math.pow(1 - progress, 3);
-                const current = Math.floor(target * eased);
-                element.textContent = current.toLocaleString();
+        if (!Number.isFinite(target) || target < 0) {
+            return;
+        }
 
-                if (progress < 1) {
-                    requestAnimationFrame(update);
-                }
-            };
-
-            const observer = new IntersectionObserver((entries) => {
-                entries.forEach((entry) => {
-                    if (entry.isIntersecting) {
-                        requestAnimationFrame(update);
-                        observer.unobserve(entry.target);
-                    }
-                });
-            }, { threshold: 0.5 });
-
-            observer.observe(element);
+        const formatter = new Intl.NumberFormat();
+        const render = (value) => {
+            counter.textContent = formatter.format(value);
         };
 
-        statValues.forEach(animateCount);
-    } else {
-        statValues.forEach((el) => {
-            el.textContent = parseInt(el.dataset.count, 10).toLocaleString();
-        });
-    }
+        if (prefersReducedMotion || target === 0) {
+            render(target);
+            return;
+        }
 
-    const badges = document.querySelectorAll(".badge-pop");
-    if (badges.length && !prefersReducedMotion) {
-        badges.forEach((badge, index) => {
-            badge.style.animationDelay = `${index * 0.1}s`;
-        });
-    }
+        const duration = 520;
+        const startTime = performance.now();
+
+        const animate = (now) => {
+            const progress = Math.min((now - startTime) / duration, 1);
+            const eased = 1 - (1 - progress) ** 3;
+            render(Math.round(target * eased));
+
+            if (progress < 1) {
+                window.requestAnimationFrame(animate);
+            }
+        };
+
+        window.requestAnimationFrame(animate);
+    });
 });

@@ -1,0 +1,49 @@
+{# Render a Django BoundField. Optional context: icon, extra_class. #}
+{% if field.is_hidden %}
+    {{ field }}
+{% elif field.field.widget.input_type == "checkbox" %}
+    <div class="form-control w-full {{ extra_class }}">
+        <label for="{{ field.id_for_label }}"
+               class="label cursor-pointer justify-start gap-3 rounded-xl border border-base-300 bg-base-100 px-4 py-3">
+            {{ field }}
+            <span class="label-text min-w-0 flex-1 font-medium">{{ field.label }}</span>
+        </label>
+        {% if field.help_text %}
+            <p class="mt-2 text-xs leading-5 text-base-content/60">{{ field.help_text }}</p>
+        {% endif %}
+        {% for error in field.errors %}
+            <p class="mt-1 flex items-start gap-1 text-xs text-error" role="alert">
+                {% include "accounts/components/ui/icon.html" with icon_name="error" icon_size="text-base" only %}
+                <span>{{ error }}</span>
+            </p>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="form-control w-full gap-2 {{ extra_class }}">
+        <label for="{{ field.id_for_label }}" class="label p-0">
+            <span class="label-text font-semibold">{{ field.label }}</span>
+            {% if field.field.required %}
+                <span class="text-xs text-base-content/45">Required</span>
+            {% endif %}
+        </label>
+        {% if icon %}
+            <div class="relative">
+                <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-base-content/45">
+                    {% include "accounts/components/ui/icon.html" with icon_name=icon icon_size="text-lg" only %}
+                </span>
+                {{ field }}
+            </div>
+        {% else %}
+            {{ field }}
+        {% endif %}
+        {% if field.help_text %}
+            <p class="text-xs leading-5 text-base-content/60">{{ field.help_text }}</p>
+        {% endif %}
+        {% for error in field.errors %}
+            <p class="flex items-start gap-1 text-xs text-error" role="alert">
+                {% include "accounts/components/ui/icon.html" with icon_name="error" icon_size="text-base" only %}
+                <span>{{ error }}</span>
+            </p>
+        {% endfor %}
+    </div>
+{% endif %}

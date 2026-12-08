@@ -1,0 +1,21 @@
+{# Context: message, optional title, variant (info/success/warning/error), icon, extra_class. #}
+{% with alert_variant=variant|default:"info" %}
+    <div class="alert {% if alert_variant == 'success' %}alert-success{% elif alert_variant == 'warning' %}alert-warning{% elif alert_variant == 'error' %}alert-error{% else %}alert-info{% endif %} {{ extra_class }}"
+         role="{% if alert_variant == 'error' %}alert{% else %}status{% endif %}">
+        {% if icon %}
+            {% include "accounts/components/ui/icon.html" with icon_name=icon icon_size="text-xl" only %}
+        {% elif alert_variant == "success" %}
+            {% include "accounts/components/ui/icon.html" with icon_name="check_circle" icon_size="text-xl" only %}
+        {% elif alert_variant == "warning" %}
+            {% include "accounts/components/ui/icon.html" with icon_name="warning" icon_size="text-xl" only %}
+        {% elif alert_variant == "error" %}
+            {% include "accounts/components/ui/icon.html" with icon_name="error" icon_size="text-xl" only %}
+        {% else %}
+            {% include "accounts/components/ui/icon.html" with icon_name="info" icon_size="text-xl" only %}
+        {% endif %}
+        <div class="min-w-0">
+            {% if title %}<p class="font-semibold">{{ title }}</p>{% endif %}
+            {% if message %}<p class="text-sm">{{ message }}</p>{% endif %}
+        </div>
+    </div>
+{% endwith %}

@@ -1,87 +1,51 @@
-document.addEventListener("DOMContentLoaded", () => {
-    const copyButtons = document.querySelectorAll("[data-copy-btn]");
-    const shareButtons = document.querySelectorAll("[data-share-btn]");
-    const copyStatus = document.querySelector("[data-copy-status]");
+(() => {
+    "use strict";
 
-    copyButtons.forEach((button) => {
-        button.addEventListener("click", async () => {
-            const text = button.dataset.copy;
-            if (!text) return;
+    const root = document.querySelector("[data-profile-root]");
+    if (!root) return;
 
-            try {
-                await navigator.clipboard.writeText(text);
-                button.classList.add("copied");
-                button.innerHTML = `
-                    <span class="material-symbols-rounded" aria-hidden="true">check</span>
-                    Copied!
-                `;
+    const copyButton = root.querySelector("[data-copy-profile]");
+    const copyLabel = root.querySelector("[data-copy-profile-label]");
+    const copyStatus = root.querySelector("[data-copy-profile-status]");
 
-                if (copyStatus) {
-                    copyStatus.textContent = "Copied to clipboard";
-                }
+    if (!copyButton || !copyLabel || !copyStatus) return;
 
-                setTimeout(() => {
-                    button.classList.remove("copied");
-                    button.innerHTML = `
-                        <span class="material-symbols-rounded" aria-hidden="true">alternate_email</span>
-                        ${text}
-                        <span class="material-symbols-rounded opacity-60" aria-hidden="true">content_copy</span>
-                    `;
-                }, 2000);
-            } catch (err) {
-                console.error("Failed to copy:", err);
-                if (copyStatus) {
-                    copyStatus.textContent = "Failed to copy";
-                }
-            }
-        });
-    });
+    const defaultLabel = copyLabel.textContent.trim();
 
-    shareButtons.forEach((button) => {
-        button.addEventListener("click", async () => {
-            if (navigator.share) {
-                try {
-                    await navigator.share({
-                        title: document.title,
-                        url: window.location.href,
-                    });
-                } catch (err) {
-                    if (err.name !== "AbortError") {
-                        console.error("Share failed:", err);
-                    }
-                }
+    async function copyProfileUrl() {
+        const profileUrl = window.location.href;
+
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(profileUrl);
             } else {
-                navigator.clipboard.writeText(window.location.href);
-                button.innerHTML = `
-                    <span class="material-symbols-rounded" aria-hidden="true">check</span>
-                    Link copied!
-                `;
-                setTimeout(() => {
-                    button.innerHTML = `
-                        <span class="material-symbols-rounded" aria-hidden="true">share</span>
-                        Share profile
-                    `;
-                }, 2000);
+                const temporaryInput = document.createElement("textarea");
+                temporaryInput.value = profileUrl;
+                temporaryInput.setAttribute("readonly", "");
+                temporaryInput.style.position = "absolute";
+                temporaryInput.style.left = "-9999px";
+                document.body.appendChild(temporaryInput);
+                temporaryInput.select();
+                const copied = document.execCommand("copy");
+                temporaryInput.remove();
+
+                if (!copied) throw new Error("Clipboard copy was not available.");
             }
-        });
-    });
 
-    const profileDetails = document.querySelectorAll(".profile-detail");
-    if (profileDetails.length) {
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach((entry) => {
-                if (entry.isIntersecting) {
-                    entry.target.style.opacity = "1";
-                    entry.target.style.transform = "translateY(0)";
-                }
-            });
-        }, { threshold: 0.2 });
+            copyLabel.textContent = "Link copied";
+            copyStatus.textContent = "Profile link copied to clipboard.";
+        } catch (error) {
+            copyLabel.textContent = "Copy unavailable";
+            copyStatus.textContent = "Your browser could not copy the link. Copy the page address from the address bar.";
+        }
 
-        profileDetails.forEach((detail, index) => {
-            detail.style.opacity = "0";
-            detail.style.transform = "translateY(20px)";
-            detail.style.transition = `opacity 0.4s ease ${index * 0.05}s, transform 0.4s ease ${index * 0.05}s`;
-            observer.observe(detail);
-        });
+        copyButton.disabled = true;
+        window.setTimeout(() => {
+            copyLabel.textContent = defaultLabel;
+            copyStatus.textContent = "";
+            copyButton.disabled = false;
+        }, 2200);
     }
-});
+
+    copyButton.addEventListener("click", copyProfileUrl);
+})();

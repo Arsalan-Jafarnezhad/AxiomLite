@@ -1,0 +1,5 @@
+{# Reusable Material Symbols Rounded icon. #}
+{% if icon_name %}
+    <span class="material-symbols-rounded{% if icon_size %} {{ icon_size }}{% endif %}{% if icon_class %} {{ icon_class }}{% endif %}"
+          aria-hidden="true">{{ icon_name }}</span>
+{% endif %}

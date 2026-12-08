@@ -1,0 +1,39 @@
+/* Account details page: keep custom CSS limited to reusable layout details. */
+.account-detail-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+}
+
+.account-detail-item {
+    min-width: 0;
+    border-bottom: 1px solid hsl(var(--bc) / 0.08);
+    padding-bottom: 0.9rem;
+}
+
+.account-detail-item:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+
+.account-detail-item dt {
+    color: hsl(var(--bc) / 0.55);
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-bottom: 0.35rem;
+}
+
+.account-detail-item dd {
+    color: hsl(var(--bc) / 0.92);
+    font-size: 0.9rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+@media (min-width: 640px) {
+    .account-detail-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 2rem;
+        row-gap: 1.25rem;
+    }
+}
