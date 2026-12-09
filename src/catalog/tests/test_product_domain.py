@@ -138,3 +138,38 @@ class ProductDomainTests(TestCase):
 
     def test_product_sku_is_optional_for_existing_products(self):
         self.assertIsNone(self.product.sku)
+
+    def test_product_public_id_is_compact_in_storage_and_formatted_for_display(self):
+        stored_id = Product.objects.values_list("public_id", flat=True).get(
+            pk=self.product.pk
+        )
+
+        self.assertRegex(stored_id, r"^[0-9a-f]{32}$")
+        self.assertEqual(self.product.public_id, stored_id)
+        self.assertEqual(self.product.public_id_display, format_key(stored_id))
+        self.assertIn(self.product.public_id_display, str(self.product))
+
+    def test_seo_metadata_is_available_for_product_category_and_brand(self):
+        self.product.seo_title = "Graphics Card SEO Title"
+        self.product.seo_description = "A custom search description."
+        self.product.seo_index = False
+        self.product.seo_follow = True
+        self.product.save(
+            update_fields=("seo_title", "seo_description", "seo_index", "seo_follow")
+        )
+
+        self.assertEqual(self.product.meta_title, "Graphics Card SEO Title")
+        self.assertEqual(self.product.meta_description, "A custom search description.")
+        self.assertEqual(self.product.meta_robots, "noindex,follow")
+
+        self.assertEqual(self.category.meta_title, self.category.name)
+        self.assertEqual(self.category.meta_description, "")
+        self.assertEqual(self.category.meta_robots, "index,follow")
+
+        self.brand.seo_title = "Example Hardware Official"
+        self.brand.description = "<p>Hardware manufacturer</p>"
+        self.brand.save(update_fields=("seo_title", "description"))
+
+        self.assertEqual(self.brand.meta_title, "Example Hardware Official")
+        self.assertEqual(self.brand.meta_description, "Hardware manufacturer")
+

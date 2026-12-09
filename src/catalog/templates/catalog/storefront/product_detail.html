@@ -1,5 +1,24 @@
 {% extends "base.html" %}
-{% block title %}{{ product.name }} · Store{% endblock %}
+{% block title %}{{ product.meta_title }} · Store{% endblock %}
+{% block head %}
+<meta name="description" content="{{ product.meta_description }}">
+<meta name="robots" content="{{ product.meta_robots }}">
+{% if product.canonical_url %}
+<link rel="canonical" href="{{ product.canonical_url }}">
+{% else %}
+<link rel="canonical" href="{{ request.build_absolute_uri }}">
+{% endif %}
+<meta property="og:type" content="product">
+<meta property="og:title" content="{{ product.meta_title }}">
+<meta property="og:description" content="{{ product.meta_description }}">
+{% if product.image %}
+<meta
+    property="og:image"
+    content="{{ request.scheme }}://{{ request.get_host }}{{ product.image.url }}"
+>
+{% endif %}
+<meta name="twitter:card" content="summary_large_image">
+{% endblock %}
 {% block content %}
 <main class="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
     <div class="mb-5 text-sm text-base-content/45"><a href="{% url 'catalog:storefront' %}" class="hover:text-primary">Store</a><span class="mx-2">/</span>{% if product.category %}{{ product.category.name }} / {% endif %}{{ product.name }}</div>

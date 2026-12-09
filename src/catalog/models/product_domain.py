@@ -15,6 +15,7 @@ from model_utils.models import TimeStampedModel
 
 from catalog.utils.product_media import get_brand_logo_path, get_product_gallery_image_path
 from catalog.utils.public_ids import format_key, generate_compact_key
+from .seo import CatalogSEOModel
 
 
 class CatalogPublicModel(TimeStampedModel):
@@ -52,7 +53,7 @@ def _unique_slug(model: type[models.Model], value: str, instance_pk: int | None)
     return candidate
 
 
-class Brand(CatalogPublicModel):
+class Brand(CatalogPublicModel, CatalogSEOModel):
     """A manufacturer or brand associated with one or more products."""
 
     name = models.CharField(max_length=120, unique=True)

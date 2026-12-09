@@ -14,7 +14,7 @@ from catalog.models import OffCode, Order, OrderItem, Payment, Product, StockRes
 from catalog.services.pricing import PricingError, calculate_coupon_discount, calculate_payment_total
 from catalog.services.payments.gateways.zarinpal import GatewayAmountError, ZarinPalClient
 from catalog.services.notifications import queue_order_notification
-
+from catalog.services.inventory import commit_order_reservations
 
 
 class CheckoutError(ValueError):

@@ -55,14 +55,23 @@ class BootstrapModelForm(forms.ModelForm):
 class CategoryForm(BootstrapModelForm):
     class Meta:
         model = Category
-        fields = ["name", "parent"]
+        fields = [
+            "name",
+            "parent",
+            "seo_title",
+            "seo_description",
+            "canonical_url",
+            "seo_index",
+            "seo_follow",
+        ]
 
 
 class ProductForm(BootstrapModelForm):
     class Meta:
         model = Product
         fields = [
-            "name", "description", "user", "category", "image",
+            "name", "description", "user", "category", "brand", "image",
+            "seo_title", "seo_description", "canonical_url", "seo_index", "seo_follow",
             "price", "discount_percentage", "stock", "status",
         ]
 

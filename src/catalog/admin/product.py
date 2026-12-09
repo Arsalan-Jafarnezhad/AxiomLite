@@ -64,11 +64,13 @@ class ProductAdmin(ModelAdmin):
     autocomplete_fields = (
         "user",
         "category",
+        "brand",
     )
 
     list_select_related = (
         "user",
         "category",
+        "brand",
     )
 
     search_fields = (
@@ -127,6 +129,10 @@ class ProductAdmin(ModelAdmin):
 
     readonly_fields = (
         "thumbnail_large",
+        "public_id_display",
+        "meta_title",
+        "meta_description",
+        "meta_robots",
         "slug",
         "views",
         "selling_count",
@@ -149,6 +155,7 @@ class ProductAdmin(ModelAdmin):
             {
                 "fields": (
                     "thumbnail_large",
+                    "public_id_display",
                     "image",
                     "name",
                     "slug",
@@ -162,7 +169,24 @@ class ProductAdmin(ModelAdmin):
                 "fields": (
                     "user",
                     "category",
+                    "brand",
                 )
+            },
+        ),
+        (
+            _("SEO Metadata"),
+            {
+                "classes": ("tab",),
+                "fields": (
+                    "seo_title",
+                    "seo_description",
+                    "canonical_url",
+                    "seo_index",
+                    "seo_follow",
+                    "meta_title",
+                    "meta_description",
+                    "meta_robots",
+                ),
             },
         ),
         (

@@ -53,13 +53,15 @@ from slugify import slugify as unicode_slugify
 from catalog.constants import DATETIME_DISPLAY_FORMAT
 from catalog.utils.file import get_product_image_path
 from catalog.utils.formatting import format_money
+from catalog.utils.public_ids import format_key, generate_compact_key
+from .seo import CatalogSEOModel
 
 User = get_user_model()
 
 
 # ── Category ──────────────────────────────────────────────────────────────────
 
-class Category(TimeStampedModel):
+class Category(CatalogSEOModel, TimeStampedModel):
     """
     Hierarchical product category (self-referencing FK).
 
@@ -89,7 +91,12 @@ class Category(TimeStampedModel):
         ordering = ["name"]
 
     def __str__(self) -> str:
-        return self.name
+        return f"{self.name} · {self.public_id_display}"
+
+    @property
+    def public_id_display(self) -> str:
+        """Return the compact database ID grouped for human display."""
+        return format_key(self.public_id)
 
     def save(self, *args, **kwargs) -> None:
         if not self.slug:
@@ -109,7 +116,7 @@ class Category(TimeStampedModel):
 
 # ── Product ───────────────────────────────────────────────────────────────────
 
-class Product(LifecycleModel, SoftDeletableModel, TimeStampedModel):
+class Product(CatalogSEOModel, LifecycleModel, SoftDeletableModel, TimeStampedModel):
     """
     A sellable product.
 
@@ -137,6 +144,12 @@ class Product(LifecycleModel, SoftDeletableModel, TimeStampedModel):
         DISCONTINUED = 3, _("Discontinued")
 
     # ── Core ─────────────────────────────────────────────────────────────────
+    public_id = models.CharField(
+        max_length=32,
+        unique=True,
+        default=generate_compact_key,
+        editable=False,
+    )
     name        = models.CharField(max_length=255)
     slug        = models.SlugField(max_length=280, unique=True, blank=True)
     description = models.TextField(max_length=2048)
@@ -308,6 +321,10 @@ class Product(LifecycleModel, SoftDeletableModel, TimeStampedModel):
     def absolute_url(self) -> str:
         return reverse("catalog:storefront-product-detail", kwargs={"slug": self.slug})
 
+    @property
+    def public_id_display(self) -> str:
+        """Return the public ID in the human-readable 8x4 format."""
+        return format_key(self.public_id)
     # ── Rating stats ──────────────────────────────────────────────────────────
 
     def update_rating_stats(self) -> None:

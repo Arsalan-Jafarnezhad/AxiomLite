@@ -60,6 +60,9 @@ class CategoryAdmin(ModelAdmin):
 
     readonly_fields = (
         "slug",
+        "meta_title",
+        "meta_description",
+        "meta_robots",
         "created",
         "modified",
         "products_count_display",
@@ -79,6 +82,22 @@ class CategoryAdmin(ModelAdmin):
                     "name",
                     "parent",
                     "slug",
+                ),
+            },
+        ),
+        (
+            "SEO Metadata",
+            {
+                "classes": ("tab",),
+                "fields": (
+                    "seo_title",
+                    "seo_description",
+                    "canonical_url",
+                    "seo_index",
+                    "seo_follow",
+                    "meta_title",
+                    "meta_description",
+                    "meta_robots",
                 ),
             },
         ),
