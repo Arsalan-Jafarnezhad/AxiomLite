@@ -90,8 +90,9 @@ class Category(CatalogSEOModel, TimeStampedModel):
         verbose_name_plural = _("Categories")
         ordering = ["name"]
 
+
     def __str__(self) -> str:
-        return f"{self.name} · {self.public_id_display}"
+        return self.name
 
     @property
     def public_id_display(self) -> str:
@@ -238,7 +239,7 @@ class Product(CatalogSEOModel, LifecycleModel, SoftDeletableModel, TimeStampedMo
         ]
 
     def __str__(self) -> str:
-        return self.name
+        return f"{self.name} · {self.public_id_display}"
 
     # ── django-lifecycle hooks ────────────────────────────────────────────────
 

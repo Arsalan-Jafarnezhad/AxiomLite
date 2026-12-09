@@ -56,7 +56,10 @@ class StorefrontRoutingTests(TestCase):
 
     def test_staff_can_open_product_management(self):
         staff_user = baker.make(get_user_model(), is_staff=True, is_active=True)
-        self.client.force_login(staff_user)
+        self.client.force_login(
+            staff_user,
+            backend="django.contrib.auth.backends.ModelBackend",
+        )
         response = self.client.get(reverse("catalog:product-list"))
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "catalog/generic_list.html")

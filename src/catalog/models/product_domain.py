@@ -244,6 +244,15 @@ class ProductAttributeOption(TimeStampedModel):
 
     def clean(self) -> None:
         super().clean()
+        self.label = self.label.strip()
+        self.value = self.value.strip()
+        field_errors = {}
+        if not self.label:
+            field_errors["label"] = _("An option label is required.")
+        if not self.value:
+            field_errors["value"] = _("An option value is required.")
+        if field_errors:
+            raise ValidationError(field_errors)
         if (
             self.attribute_id
             and self.attribute.data_type != ProductAttribute.DataType.CHOICE
@@ -356,6 +365,33 @@ class ProductAttributeValue(TimeStampedModel):
                         )
                     }
                 )
+
+            # When a category has an explicit attribute schema, values may
+            # only use attributes assigned to that category. Categories with
+            # no configured schema remain compatible with legacy products.
+            owner_product = (
+                self.product
+                if self.product_id
+                else self.variant.product if self.variant_id else None
+            )
+            if owner_product and owner_product.category_id:
+                category_schema = CategoryAttribute.objects.filter(
+                    category_id=owner_product.category_id,
+                    attribute__is_active=True,
+                )
+                if (
+                    category_schema.exists()
+                    and not category_schema.filter(
+                        attribute_id=self.attribute_id
+                    ).exists()
+                ):
+                    raise ValidationError(
+                        {
+                            "attribute": _(
+                                "This attribute is not assigned to the product category."
+                            )
+                        }
+                    )
 
             if self.attribute.data_type == ProductAttribute.DataType.NUMBER:
                 try:

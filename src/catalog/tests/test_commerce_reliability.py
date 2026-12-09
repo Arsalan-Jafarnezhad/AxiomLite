@@ -49,12 +49,18 @@ class PaymentResultAccessTests(TestCase):
         self.assertEqual(response.status_code, 404)
 
     def test_order_owner_can_view_result_without_token(self):
-        self.client.force_login(self.owner)
+        self.client.force_login(
+            self.owner,
+            backend="django.contrib.auth.backends.ModelBackend",
+        )
         response = self.client.get(self.result_url)
         self.assertEqual(response.status_code, 200)
 
     def test_another_authenticated_user_cannot_view_result(self):
-        self.client.force_login(self.other_user)
+        self.client.force_login(
+            self.other_user,
+            backend="django.contrib.auth.backends.ModelBackend",
+        )
         response = self.client.get(self.result_url)
         self.assertEqual(response.status_code, 404)
 

@@ -10,8 +10,11 @@ ProductAdmin, OrderAdmin, OffCodeAdmin, PaymentAdmin, etc.
 from __future__ import annotations
 
 from django.contrib import admin, messages
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils.translation import gettext_lazy as _
+
+from catalog.services.validation import validate_product_for_publication
 
 # ----------------------------------------------------------------------
 # Generic Boolean Actions
@@ -91,16 +94,33 @@ def restore_objects(modeladmin, request, queryset):
 
 @admin.action(description=_("Enable selected products"))
 def enable_products(modeladmin, request, queryset):
-    updated = queryset.update(status=1)
+    enabled = 0
+    rejected: list[str] = []
+
+    with transaction.atomic():
+        products = queryset.select_related("category", "brand")
+        for product in products:
+            try:
+                validate_product_for_publication(product)
+            except ValidationError as exc:
+                rejected.append(f"{product.name}: {'; '.join(exc.messages)}")
+                continue
+
+            product.status = product.Status.ENABLED
+            product.save(update_fields=["status", "modified"])
+            enabled += 1
 
     modeladmin.message_user(
         request,
-        _("Enabled %(count)s products.")
+        _("Enabled %(count)s product(s). Skipped %(skipped)s invalid product(s).")
         % {
-            "count": updated,
+            "count": enabled,
+            "skipped": len(rejected),
         },
-        messages.SUCCESS,
+        messages.WARNING if rejected else messages.SUCCESS,
     )
+    for reason in rejected[:5]:
+        modeladmin.message_user(request, reason, messages.ERROR)
 
 
 @admin.action(description=_("Disable selected products"))

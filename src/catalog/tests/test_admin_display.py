@@ -42,6 +42,9 @@ class OffCodeAdminAddPageTests(TestCase):
         admin_user = baker.make(
             get_user_model(), is_staff=True, is_superuser=True, is_active=True
         )
-        self.client.force_login(admin_user)
+        self.client.force_login(
+            admin_user,
+            backend="django.contrib.auth.backends.ModelBackend",
+        )
         response = self.client.get(reverse("admin:catalog_offcode_add"))
         self.assertEqual(response.status_code, 200)

@@ -87,7 +87,10 @@ class StorefrontExperienceTests(TestCase):
             city="Tabriz",
             address="Private street",
         )
-        self.client.force_login(self.owner)
+        self.client.force_login(
+            self.owner,
+            backend="django.contrib.auth.backends.ModelBackend",
+        )
         response = self.client.get(reverse("catalog:customer-address-list"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Home")
@@ -105,8 +108,14 @@ class StorefrontExperienceTests(TestCase):
             "catalog:customer-payment-receipt",
             kwargs={"payment_id": payment.payment_id},
         )
-        self.client.force_login(self.owner)
+        self.client.force_login(
+            self.owner,
+            backend="django.contrib.auth.backends.ModelBackend",
+        )
         self.assertEqual(self.client.get(url).status_code, 200)
-        self.client.force_login(self.other_user)
+        self.client.force_login(
+            self.other_user,
+            backend="django.contrib.auth.backends.ModelBackend",
+        )
         self.assertEqual(self.client.get(url).status_code, 404)
 
