@@ -76,6 +76,12 @@ class Category(TimeStampedModel):
         blank=True,
         related_name="children",
     )
+    attributes = models.ManyToManyField(
+        "catalog.ProductAttribute",
+        through="catalog.CategoryAttribute",
+        related_name="categories",
+        blank=True,
+    )
 
     class Meta:
         verbose_name = _("Category")
@@ -149,6 +155,15 @@ class Product(LifecycleModel, SoftDeletableModel, TimeStampedModel):
         null=True,
         blank=True,
     )
+
+    brand = models.ForeignKey(
+        "catalog.Brand",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="products",
+    )
+    sku = models.CharField(max_length=64, unique=True, null=True, blank=True)
 
     # ── Media ─────────────────────────────────────────────────────────────────
     image = models.ImageField(

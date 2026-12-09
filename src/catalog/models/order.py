@@ -31,7 +31,8 @@ from moneyed import get_currency
 
 from catalog.constants import DATETIME_DISPLAY_FORMAT
 from catalog.utils.formatting import format_money
-from catalog.utils.id import generate_key
+from catalog.utils.fields import CompactKeyField
+from catalog.utils.public_ids import generate_compact_key
 from .discount import OffCode 
 User = get_user_model()
 
@@ -120,10 +121,10 @@ class Order(LifecycleModel, SoftDeletableModel, TimeStampedModel):
 
     # ── Identity ──────────────────────────────────────────────────────────────
     user     = models.ForeignKey(User, on_delete=models.PROTECT, related_name="orders")
-    order_id = models.CharField(
-        max_length=39,
+    order_id = CompactKeyField(
+        max_length=32,
         unique=True,
-        default=generate_key,
+        default=generate_compact_key,
         editable=False,
         help_text=_("Human-readable unique order reference."),
     )

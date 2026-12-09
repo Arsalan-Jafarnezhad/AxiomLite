@@ -32,7 +32,8 @@ from djmoney.money import Money
 
 from catalog.constants import DATETIME_DISPLAY_FORMAT
 from catalog.utils.formatting import format_money
-from catalog.utils.id import generate_key
+from catalog.utils.fields import CompactKeyField
+from catalog.utils.public_ids import generate_compact_key
 from catalog.utils.payment_gateway import PaymentRoute, resolve_payment_route
 
 
@@ -100,10 +101,10 @@ class Payment(LifecycleModel, SoftDeletableModel, TimeStampedModel):
     )
 
     # ── Identifiers ───────────────────────────────────────────────────────────
-    payment_id = models.CharField(
-        max_length=39,
+    payment_id = CompactKeyField(
+        max_length=32,
         unique=True,
-        default=generate_key,
+        default=generate_compact_key,
         editable=False,
     )
     transaction_id = models.CharField(
