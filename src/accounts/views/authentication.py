@@ -77,6 +77,7 @@ class SignUpView(CreateView):
         login(
             self.request,
             self.object,
+            backend="django.contrib.auth.backends.ModelBackend",
         )
 
         messages.success(
