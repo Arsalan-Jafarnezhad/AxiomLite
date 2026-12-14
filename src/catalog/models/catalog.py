@@ -23,6 +23,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from django.core.exceptions import ValidationError
 from django.contrib.auth import get_user_model
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
@@ -91,6 +92,31 @@ class Category(CatalogSEOModel, TimeStampedModel):
         ordering = ["name"]
 
 
+    def clean(self) -> None:
+        """Normalize the category name and reject cyclic parent relations."""
+        super().clean()
+        self.name = (self.name or "").strip()
+        if not self.name:
+            raise ValidationError({"name": _("A category name is required.")})
+
+        ancestor_id = self.parent_id
+        visited: set[int] = set()
+        while ancestor_id is not None:
+            if self.pk is not None and ancestor_id == self.pk:
+                raise ValidationError(
+                    {"parent": _("A category cannot be its own ancestor.")}
+                )
+            if ancestor_id in visited:
+                raise ValidationError(
+                    {"parent": _("The selected parent already belongs to a cyclic category tree.")}
+                )
+            visited.add(ancestor_id)
+            ancestor_id = (
+                type(self).objects.filter(pk=ancestor_id)
+                .values_list("parent_id", flat=True)
+                .first()
+            )
+
     def __str__(self) -> str:
         return self.name
 
@@ -102,6 +128,7 @@ class Category(CatalogSEOModel, TimeStampedModel):
     def save(self, *args, **kwargs) -> None:
         if not self.slug:
             self.slug = unicode_slugify(self.name)
+        self.full_clean()
         super().save(*args, **kwargs)
 
     @property
@@ -109,7 +136,11 @@ class Category(CatalogSEOModel, TimeStampedModel):
         """Returns breadcrumb-style path, e.g. ``Electronics > Laptops``."""
         parts = [self.name]
         node = self.parent
+        visited = {self.pk} if self.pk is not None else set()
         while node:
+            if node.pk in visited:
+                break
+            visited.add(node.pk)
             parts.insert(0, node.name)
             node = node.parent
         return " > ".join(parts)

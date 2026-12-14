@@ -72,9 +72,17 @@ class Brand(CatalogPublicModel, CatalogSEOModel):
     def __str__(self) -> str:
         return f"{self.name} · {self.public_id_display}"
 
+    def clean(self) -> None:
+        super().clean()
+        self.name = (self.name or "").strip()
+        if not self.name:
+            raise ValidationError({"name": _("A brand name is required.")})
+        self.website = (self.website or "").strip()
+
     def save(self, *args, **kwargs) -> None:
         if not self.slug:
             self.slug = _unique_slug(type(self), self.name, self.pk)
+        self.full_clean()
         super().save(*args, **kwargs)
 
 
@@ -133,11 +141,19 @@ class ProductVariant(CatalogPublicModel):
 
     def clean(self) -> None:
         super().clean()
+        self.sku = (self.sku or "").strip()
+        self.name = (self.name or "").strip()
+        if not self.sku:
+            raise ValidationError({"sku": _("A variant SKU is required.")})
         if self.price is not None and self.product_id:
             if self.price.currency != self.product.price.currency:
                 raise ValidationError(
                     {"price": _("Variant price must use the product currency.")}
                 )
+
+    def save(self, *args, **kwargs) -> None:
+        self.full_clean()
+        super().save(*args, **kwargs)
 
 
 class ProductImage(TimeStampedModel):
@@ -210,9 +226,36 @@ class ProductAttribute(CatalogPublicModel):
     def __str__(self) -> str:
         return f"{self.name} · {self.public_id_display}"
 
+    def clean(self) -> None:
+        super().clean()
+        self.name = (self.name or "").strip()
+        self.unit = (self.unit or "").strip()
+        if not self.name:
+            raise ValidationError({"name": _("An attribute name is required.")})
+
+        if self.pk:
+            previous = type(self).objects.filter(pk=self.pk).values(
+                "data_type", "is_variant"
+            ).first()
+            if previous:
+                has_values = self.values.exists()
+                if previous["data_type"] != self.data_type and has_values:
+                    raise ValidationError(
+                        {"data_type": _("An attribute's data type cannot change while it has saved values.")}
+                    )
+                if previous["is_variant"] != self.is_variant and has_values:
+                    raise ValidationError(
+                        {"is_variant": _("An attribute's ownership level cannot change while it has saved values.")}
+                    )
+            if self.data_type != self.DataType.CHOICE and self.options.exists():
+                raise ValidationError(
+                    {"data_type": _("An attribute with configured options must remain a choice attribute.")}
+                )
+
     def save(self, *args, **kwargs) -> None:
         if not self.slug:
             self.slug = _unique_slug(type(self), self.name, self.pk)
+        self.full_clean()
         super().save(*args, **kwargs)
 
 
@@ -244,8 +287,8 @@ class ProductAttributeOption(TimeStampedModel):
 
     def clean(self) -> None:
         super().clean()
-        self.label = self.label.strip()
-        self.value = self.value.strip()
+        self.label = (self.label or "").strip()
+        self.value = (self.value or "").strip()
         field_errors = {}
         if not self.label:
             field_errors["label"] = _("An option label is required.")
@@ -260,6 +303,10 @@ class ProductAttributeOption(TimeStampedModel):
             raise ValidationError(
                 {"attribute": _("Options can only be added to choice-type attributes.")}
             )
+
+    def save(self, *args, **kwargs) -> None:
+        self.full_clean()
+        super().save(*args, **kwargs)
 
 
 class CategoryAttribute(TimeStampedModel):
@@ -291,6 +338,29 @@ class CategoryAttribute(TimeStampedModel):
 
     def __str__(self) -> str:
         return f"{self.category.name} · {self.attribute.name}"
+
+    def clean(self) -> None:
+        super().clean()
+        if not self.category_id or not self.attribute_id:
+            return
+        if not self.attribute.is_active:
+            raise ValidationError(
+                {"attribute": _("Inactive attributes cannot be assigned to categories.")}
+            )
+        relations = CategoryAttribute.objects.filter(
+            category_id=self.category_id,
+            attribute_id=self.attribute_id,
+        )
+        if self.pk:
+            relations = relations.exclude(pk=self.pk)
+        if relations.exists():
+            raise ValidationError(
+                {"attribute": _("This attribute is already assigned to the category.")}
+            )
+
+    def save(self, *args, **kwargs) -> None:
+        self.full_clean()
+        super().save(*args, **kwargs)
 
 
 class ProductAttributeValue(TimeStampedModel):
@@ -347,12 +417,20 @@ class ProductAttributeValue(TimeStampedModel):
 
     def clean(self) -> None:
         super().clean()
+        self.value = (self.value or "").strip()
+        if not self.value:
+            raise ValidationError({"value": _("An attribute value is required.")})
+
         if bool(self.product_id) == bool(self.variant_id):
             raise ValidationError(
                 _("An attribute value must belong to exactly one product or variant.")
             )
 
         if self.attribute_id:
+            if not self.attribute.is_active:
+                raise ValidationError(
+                    {"attribute": _("Inactive attributes cannot be assigned to products or variants.")}
+                )
             if self.variant_id and not self.attribute.is_variant:
                 raise ValidationError(
                     {"attribute": _("This attribute is not configured for variants.")}
@@ -376,8 +454,7 @@ class ProductAttributeValue(TimeStampedModel):
             )
             if owner_product and owner_product.category_id:
                 category_schema = CategoryAttribute.objects.filter(
-                    category_id=owner_product.category_id,
-                    attribute__is_active=True,
+                    category_id=owner_product.category_id
                 )
                 if (
                     category_schema.exists()
@@ -412,3 +489,7 @@ class ProductAttributeValue(TimeStampedModel):
                     raise ValidationError(
                         {"value": _("Choose one of the configured attribute options.")}
                     )
+
+    def save(self, *args, **kwargs) -> None:
+        self.full_clean()
+        super().save(*args, **kwargs)
